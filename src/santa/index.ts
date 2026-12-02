@@ -3,33 +3,16 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { assignments, exclusions, groups, participations, users } from "@/db/schema";
 import { cryptoRandom, drawAssignments, type Random } from "./draw";
+import { SantaError } from "./errors";
+import { wishlistOperations } from "./wishlist";
 
 export type { Random } from "./draw";
+export { SantaError, type SantaErrorCode } from "./errors";
 
 /** Toute base Drizzle Postgres de l'application (postgres-js en prod, PGlite en test). */
 export type SantaDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-export type SantaErrorCode =
-  | "group_not_found"
-  | "invalid_group"
-  | "invalid_invite"
-  | "not_organizer"
-  | "not_member"
-  | "already_member"
-  | "group_locked"
-  | "invalid_exclusion"
-  | "not_enough_participants"
-  | "draw_impossible";
-
-/** Erreur métier : l'opération est refusée pour une raison connue. */
-export class SantaError extends Error {
-  constructor(public readonly code: SantaErrorCode) {
-    super(code);
-    this.name = "SantaError";
-  }
-}
-
-type Tx = Parameters<Parameters<SantaDb["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<SantaDb["transaction"]>[0]>[0];
 
 export const MIN_PARTICIPANTS = 3;
 export const MAX_GROUP_NAME_LENGTH = 100;
@@ -333,6 +316,8 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
         .where(eq(assignments.giverId, me.id));
       return row ?? null;
     },
+
+    ...wishlistOperations(db),
   };
 }
 

@@ -22,6 +22,9 @@ const MESSAGES: Record<SantaErrorCode, string> = {
   not_enough_participants: "Il faut au moins 3 participants pour lancer le tirage.",
   draw_impossible:
     "Aucun tirage ne respecte toutes les exclusions. Supprimez-en quelques-unes puis réessayez.",
+  invalid_wishlist_item:
+    "Vérifiez l'idée : un titre est obligatoire et le lien doit commencer par http:// ou https://.",
+  wishlist_item_not_found: "Cette idée n'existe plus.",
 };
 
 export function santaErrorMessage(code: SantaErrorCode): string {

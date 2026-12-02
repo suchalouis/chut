@@ -11,6 +11,8 @@ import { MIN_PARTICIPANTS, SantaError } from "@/santa";
 import { DrawButton } from "./draw-button";
 import { Exclusions } from "./exclusions";
 import { InviteLink } from "./invite-link";
+import { MyWishlist } from "./my-wishlist";
+import { WishListView } from "@/components/wish-list-view";
 
 export const metadata: Metadata = { title: "Groupe · Secret Santa" };
 
@@ -36,6 +38,9 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
   }
   const assignment =
     group.status === "drawn" && group.isMember ? await santa.getMyAssignment(user.id, id) : null;
+  const [myWishes, recipientWishes] = group.isMember
+    ? await Promise.all([santa.getMyWishlist(user.id, id), santa.getRecipientWishlist(user.id, id)])
+    : [[], null];
   const canEdit = group.isOrganizer && group.status === "open";
 
   const details = [
@@ -66,6 +71,20 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
             <p className="mt-2 text-sm opacity-90">Chut… c&apos;est un secret 🤫</p>
           </section>
         )}
+
+        {assignment && recipientWishes && (
+          <section className={card}>
+            <h2 className="mb-3 text-lg font-semibold">
+              Liste de souhaits de {assignment.displayName}
+            </h2>
+            <WishListView
+              wishes={recipientWishes}
+              emptyText={`${assignment.displayName} n'a pas encore ajouté d'idée. Revenez plus tard !`}
+            />
+          </section>
+        )}
+
+        {group.isMember && <MyWishlist groupId={group.id} wishes={myWishes} />}
 
         {group.status === "drawn" && !group.isMember && (
           <p className={card}>

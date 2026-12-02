@@ -107,3 +107,45 @@ export async function drawAction(groupId: string): Promise<ActionState> {
   const user = await requireUser(`/groupes/${groupId}`);
   return run(() => getSanta().drawGroup(user.id, groupId));
 }
+
+function wishFrom(form: FormData) {
+  return {
+    title: String(form.get("title") ?? ""),
+    url: String(form.get("url") ?? ""),
+    note: String(form.get("note") ?? ""),
+  };
+}
+
+export async function addWishAction(
+  groupId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().addWishlistItem(user.id, groupId, wishFrom(form)), "Idée ajoutée.");
+}
+
+export async function updateWishAction(
+  groupId: string,
+  itemId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().updateWishlistItem(user.id, itemId, wishFrom(form)), "Idée modifiée.");
+}
+
+export async function removeWishAction(groupId: string, itemId: string): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().removeWishlistItem(user.id, itemId));
+}
+
+export async function moveWishAction(
+  groupId: string,
+  itemId: string,
+  direction: "up" | "down",
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  const safeDirection = direction === "up" ? "up" : "down";
+  return run(() => getSanta().moveWishlistItem(user.id, itemId, safeDirection));
+}
