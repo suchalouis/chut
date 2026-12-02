@@ -36,10 +36,9 @@ describe("tirage au sort", () => {
     const rows = await db
       .insert(users)
       .values(
-        names.map((displayName) => ({
-          email: `${displayName.toLowerCase()}-${++userCount}@example.test`,
-          passwordHash: "x",
-          displayName,
+        names.map((name) => ({
+          email: `${name.toLowerCase()}-${++userCount}@example.test`,
+          name,
         })),
       )
       .returning();

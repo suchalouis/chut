@@ -180,7 +180,7 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
       const me = await findParticipation(db, groupId, userId);
       if (!me) throw new SantaError("not_member");
       const [row] = await db
-        .select({ userId: users.id, displayName: users.displayName })
+        .select({ userId: users.id, displayName: users.name })
         .from(assignments)
         .innerJoin(participations, eq(participations.id, assignments.receiverId))
         .innerJoin(users, eq(users.id, participations.userId))

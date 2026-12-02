@@ -15,8 +15,8 @@ describe("schéma de base", () => {
     const [alice, bob] = await db
       .insert(users)
       .values([
-        { email: "alice@example.test", passwordHash: "x", displayName: "Alice" },
-        { email: "bob@example.test", passwordHash: "x", displayName: "Bob" },
+        { email: "alice@example.test", name: "Alice" },
+        { email: "bob@example.test", name: "Bob" },
       ])
       .returning();
     const [group] = await db

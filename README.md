@@ -4,12 +4,13 @@ Application web pour organiser des Secret Santa : groupes, invitations, exclusio
 
 ## Stack
 
-Next.js (App Router, TypeScript, Tailwind), Drizzle ORM sur PostgreSQL, Vitest avec PGlite (Postgres en mémoire) pour les tests.
+Next.js (App Router, TypeScript, Tailwind), Drizzle ORM sur PostgreSQL, Better Auth (e-mail et mot de passe), Resend pour les e-mails, Vitest avec PGlite (Postgres en mémoire) pour les tests.
 
 ## Démarrer en local
 
+Copiez `.env.example` en `.env` et renseignez `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Sans `RESEND_API_KEY`, les e-mails (réinitialisation du mot de passe…) sont affichés dans la console du serveur.
+
 ```bash
-cp .env.example .env
 docker compose up -d
 npm install
 npm run db:migrate
