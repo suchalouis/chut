@@ -10,7 +10,8 @@ export type SantaErrorCode =
   | "not_enough_participants"
   | "draw_impossible"
   | "invalid_wishlist_item"
-  | "wishlist_item_not_found";
+  | "wishlist_item_not_found"
+  | "too_many_invitations";
 
 /** Erreur métier : l'opération est refusée pour une raison connue. */
 export class SantaError extends Error {

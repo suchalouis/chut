@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
-import { SantaError } from "@/santa";
+import { parseEmailList, SantaError } from "@/santa";
 import { getSanta, santaErrorMessage } from "@/lib/santa";
 import { requireUser } from "@/lib/session";
 
@@ -148,4 +148,61 @@ export async function moveWishAction(
   const user = await requireUser(`/groupes/${groupId}`);
   const safeDirection = direction === "up" ? "up" : "down";
   return run(() => getSanta().moveWishlistItem(user.id, itemId, safeDirection));
+}
+
+export type InviteState =
+  | { error?: string; summary?: { tone: "success" | "error"; lines: string[] } }
+  | undefined;
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n > 1 ? "s" : ""}`;
+}
+
+export async function inviteByEmailAction(
+  groupId: string,
+  _prev: InviteState,
+  form: FormData,
+): Promise<InviteState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  const emails = parseEmailList(String(form.get("emails") ?? ""));
+  if (emails.length === 0) return { error: "Saisissez au moins une adresse e-mail." };
+
+  let result;
+  try {
+    result = await getSanta().inviteByEmail(user.id, groupId, emails);
+  } catch (error) {
+    if (error instanceof SantaError) return { error: santaErrorMessage(error.code) };
+    throw error;
+  }
+  refresh();
+
+  const lines = [
+    result.invited.length > 0 && `${plural(result.invited.length, "invitation")} envoyée${result.invited.length > 1 ? "s" : ""}.`,
+    result.alreadyMember.length > 0 && `Déjà dans le groupe : ${result.alreadyMember.join(", ")}.`,
+    result.alreadyInvited.length > 0 && `Déjà invité : ${result.alreadyInvited.join(", ")}.`,
+    result.invalid.length > 0 && `Adresse invalide : ${result.invalid.join(", ")}.`,
+    result.failed.length > 0 && `Envoi impossible, réessayez : ${result.failed.join(", ")}.`,
+  ].filter((line): line is string => Boolean(line));
+  const tone = result.invalid.length + result.failed.length > 0 ? "error" : "success";
+  return { summary: { tone, lines } };
+}
+
+export async function cancelInvitationAction(
+  groupId: string,
+  invitationId: string,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().cancelInvitation(user.id, invitationId));
+}
+
+export async function acceptEmailInviteAction(token: string): Promise<ActionState> {
+  const user = await requireUser(`/invitation/${token}`);
+  let groupId: string;
+  try {
+    ({ groupId } = await getSanta().acceptEmailInvite(user.id, token));
+  } catch (error) {
+    if (error instanceof SantaError) return { error: santaErrorMessage(error.code) };
+    throw error;
+  }
+  redirect(`/groupes/${groupId}`);
 }

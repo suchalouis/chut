@@ -1,12 +1,17 @@
 import "server-only";
 import { getDb } from "@/db/client";
 import { createSecretSanta, type SantaErrorCode, type SecretSanta } from "@/santa";
+import { getEmailSender } from "./email";
 
 let santa: SecretSanta | undefined;
 
 /** Module domaine branché sur la base de l'application. */
 export function getSanta(): SecretSanta {
-  santa ??= createSecretSanta({ db: getDb() });
+  santa ??= createSecretSanta({
+    db: getDb(),
+    mailer: getEmailSender(),
+    appUrl: (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  });
   return santa;
 }
 
@@ -25,6 +30,7 @@ const MESSAGES: Record<SantaErrorCode, string> = {
   invalid_wishlist_item:
     "Vérifiez l'idée : un titre est obligatoire et le lien doit commencer par http:// ou https://.",
   wishlist_item_not_found: "Cette idée n'existe plus.",
+  too_many_invitations: "Vous pouvez inviter au plus 50 adresses à la fois.",
 };
 
 export function santaErrorMessage(code: SantaErrorCode): string {

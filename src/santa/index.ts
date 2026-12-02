@@ -4,10 +4,14 @@ import * as schema from "@/db/schema";
 import { assignments, exclusions, groups, participations, users } from "@/db/schema";
 import { cryptoRandom, drawAssignments, type Random } from "./draw";
 import { SantaError } from "./errors";
+import { invitationOperations } from "./invitations";
+import { oneLine, silentMailer, type SantaMailer } from "./mailer";
 import { wishlistOperations } from "./wishlist";
 
 export type { Random } from "./draw";
 export { SantaError, type SantaErrorCode } from "./errors";
+export type { SantaMailer } from "./mailer";
+export { parseEmailList, type InvitationResult } from "./invitations";
 
 /** Toute base Drizzle Postgres de l'application (postgres-js en prod, PGlite en test). */
 export type SantaDb = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -21,6 +25,12 @@ export interface SantaDeps {
   db: SantaDb;
   /** Source d'aléatoire du tirage ; cryptographique par défaut. */
   random?: Random;
+  /** Envoi des e-mails (invitations, annonce du tirage) ; aucun envoi par défaut. */
+  mailer?: SantaMailer;
+  /** URL publique de l'application, pour les liens des e-mails. */
+  appUrl?: string;
+  /** Horloge, pour l'expiration des invitations. */
+  now?: () => Date;
 }
 
 export interface NewGroup {
@@ -40,7 +50,13 @@ function newToken(): string {
  * Cas d'usage du Secret Santa. Chaque opération reçoit l'identifiant de
  * l'utilisateur courant et vérifie elle-même ses droits.
  */
-export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
+export function createSecretSanta({
+  db,
+  random = cryptoRandom,
+  mailer = silentMailer,
+  appUrl = "http://localhost:3000",
+  now = () => new Date(),
+}: SantaDeps) {
   async function loadGroup(groupId: string) {
     const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
     if (!group) throw new SantaError("group_not_found");
@@ -62,6 +78,32 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
       .from(participations)
       .where(and(eq(participations.groupId, groupId), eq(participations.userId, userId)));
     return p;
+  }
+
+  /**
+   * Prévient chaque participant que le tirage a eu lieu, sans révéler qui il a
+   * tiré. Envoi au mieux : un échec d'envoi n'annule pas le tirage.
+   */
+  async function announceDraw(groupId: string) {
+    const group = await loadGroup(groupId);
+    const recipients = await db
+      .select({ email: users.email, name: users.name })
+      .from(participations)
+      .innerJoin(users, eq(users.id, participations.userId))
+      .where(eq(participations.groupId, groupId));
+    await Promise.allSettled(
+      recipients.map((r) =>
+        mailer.send({
+          to: r.email,
+          subject: oneLine(`Le tirage du Secret Santa « ${group.name} » a eu lieu`),
+          text:
+            `Bonjour ${r.name},\n\n` +
+            `Le tirage au sort du Secret Santa « ${group.name} » vient d'avoir lieu.\n` +
+            `Découvrez à qui vous offrez un cadeau (et sa liste de souhaits) ici :\n` +
+            `${appUrl}/groupes/${groupId}\n\nChut… c'est un secret !`,
+        }),
+      ),
+    );
   }
 
   return {
@@ -163,6 +205,7 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
           [...result].map(([giverId, receiverId]) => ({ groupId, giverId, receiverId })),
         );
       });
+      await announceDraw(groupId);
     },
 
     /** Groupes que l'utilisateur organise ou auxquels il participe, du plus récent au plus ancien. */
@@ -318,6 +361,7 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
     },
 
     ...wishlistOperations(db),
+    ...invitationOperations({ db, mailer, appUrl, now, lockOpenGroupAsOrganizer }),
   };
 }
 

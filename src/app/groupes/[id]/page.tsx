@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/session";
 import { MIN_PARTICIPANTS, SantaError } from "@/santa";
 import { DrawButton } from "./draw-button";
 import { Exclusions } from "./exclusions";
+import { EmailInvites } from "./email-invites";
 import { InviteLink } from "./invite-link";
 import { MyWishlist } from "./my-wishlist";
 import { WishListView } from "@/components/wish-list-view";
@@ -42,6 +43,7 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
     ? await Promise.all([santa.getMyWishlist(user.id, id), santa.getRecipientWishlist(user.id, id)])
     : [[], null];
   const canEdit = group.isOrganizer && group.status === "open";
+  const pendingInvitations = canEdit ? await santa.listPendingInvitations(user.id, id) : [];
 
   const details = [
     formatDate(group.exchangeDate) && `Échange le ${formatDate(group.exchangeDate)}`,
@@ -96,6 +98,8 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
         {canEdit && group.inviteToken && (
           <InviteLink groupId={group.id} inviteToken={group.inviteToken} />
         )}
+
+        {canEdit && <EmailInvites groupId={group.id} pending={pendingInvitations} />}
 
         <section className={card}>
           <h2 className="text-lg font-semibold">
