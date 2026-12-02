@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { buttonPrimary, card } from "@/components/app-header";
-import { FormMessage } from "@/components/auth-ui";
+import { useState, useTransition } from "react";
+import { useConfirm } from "@/components/confirm-dialog";
+import { AlertIcon, SpinnerIcon } from "@/components/icons";
+import { buttonShape, primaryColors } from "@/components/ui";
 import { drawAction } from "../actions";
 
 export function DrawButton({
@@ -14,33 +15,61 @@ export function DrawButton({
   participantCount: number;
   minParticipants: number;
 }) {
-  const [state, draw, pending] = useActionState(() => drawAction(groupId), undefined);
-  const missing = minParticipants - participantCount;
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+  const [dialog, confirm] = useConfirm();
+  const tooFew = participantCount < minParticipants;
+
+  async function draw() {
+    const ok = await confirm({
+      title: "Lancer le tirage ?",
+      text: "Le tirage est définitif. Le groupe sera verrouillé : plus d'invitations, d'exclusions ni de changement de participants. Chacun recevra un e-mail.",
+      confirmLabel: "Lancer le tirage",
+    });
+    if (!ok) return;
+    startTransition(async () => {
+      const result = await drawAction(groupId);
+      setError(result?.error ?? null);
+    });
+  }
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">Tirage au sort</h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Une fois le tirage lancé, le groupe est verrouillé : plus personne ne peut le rejoindre et
-        les exclusions ne peuvent plus être modifiées.
-      </p>
-      <form
-        action={draw}
-        onSubmit={(e) => {
-          if (!confirm("Lancer le tirage ? Cette action est définitive.")) e.preventDefault();
-        }}
-        className="mt-4 space-y-3"
-      >
-        <FormMessage>{state?.error}</FormMessage>
-        {missing > 0 && (
-          <p className="text-sm text-amber-700 dark:text-amber-400">
-            Encore {missing} participant{missing > 1 ? "s" : ""} avant de pouvoir lancer le tirage.
-          </p>
-        )}
-        <button type="submit" disabled={pending || missing > 0} className={buttonPrimary}>
+    <section className="flex flex-col gap-4 rounded-2xl border border-accent bg-accent-soft p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[19px] font-bold">Tirage au sort</h2>
+        <p className="text-sm leading-normal">
+          Une fois lancé, le tirage est définitif : le groupe sera verrouillé et chacun découvrira à
+          qui il offre.
+        </p>
+      </div>
+      {error && (
+        <div
+          role="alert"
+          className="flex gap-2.5 rounded-xl border border-accent bg-card px-3.5 py-3 text-sm leading-normal text-accent-fg"
+        >
+          <AlertIcon className="mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3.5">
+        <button
+          type="button"
+          onClick={draw}
+          disabled={pending || tooFew}
+          aria-busy={pending}
+          aria-describedby={tooFew ? "draw-help" : undefined}
+          className={`${buttonShape} min-h-[52px] px-6 text-base font-bold ${primaryColors}`}
+        >
+          {pending && <SpinnerIcon size={16} />}
           {pending ? "Tirage en cours…" : "Lancer le tirage"}
         </button>
-      </form>
+        {tooFew && (
+          <span id="draw-help" className="text-sm text-muted">
+            Il faut au moins {minParticipants} participants.
+          </span>
+        )}
+      </div>
+      {dialog}
     </section>
   );
 }

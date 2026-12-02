@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
+import { buttonLink } from "@/components/ui";
 import { authClient, safeNextPath } from "@/lib/auth-client";
 
 export function SignInForm() {
@@ -31,30 +32,36 @@ export function SignInForm() {
 
   return (
     <AuthCard
-      title="Connexion"
+      title="Se connecter"
+      subtitle="Heureux de vous revoir."
       footer={
         <>
-          Pas encore de compte ?{" "}
-          <Link href={`/inscription?suivant=${encodeURIComponent(next)}`} className="font-medium underline">
+          Pas encore de compte ?
+          <Link href={`/inscription?suivant=${encodeURIComponent(next)}`} className={buttonLink}>
             Créer un compte
           </Link>
         </>
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {passwordReset && (
           <FormMessage tone="success">
             Mot de passe modifié. Connectez-vous avec le nouveau.
           </FormMessage>
         )}
         <FormMessage>{error}</FormMessage>
-        <Field label="E-mail" name="email" type="email" autoComplete="email" />
-        <Field label="Mot de passe" name="password" type="password" autoComplete="current-password" />
-        <div className="text-right text-sm">
-          <Link href="/mot-de-passe-oublie" className="underline">
-            Mot de passe oublié ?
-          </Link>
-        </div>
+        <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" />
+        <Field
+          label="Mot de passe"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          labelAside={
+            <Link href="/mot-de-passe-oublie" className={`${buttonLink} text-sm`}>
+              Mot de passe oublié ?
+            </Link>
+          }
+        />
         <SubmitButton pending={pending}>Se connecter</SubmitButton>
       </form>
     </AuthCard>

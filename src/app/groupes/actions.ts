@@ -155,12 +155,12 @@ export async function moveWishAction(
   return run(() => getSanta().moveWishlistItem(user.id, itemId, safeDirection));
 }
 
-export type InviteState =
-  | { error?: string; summary?: { tone: "success" | "error"; lines: string[] } }
-  | undefined;
+export type InviteChip = { tone: "ok" | "neutral" | "accent"; text: string };
 
-function plural(n: number, word: string) {
-  return `${n} ${word}${n > 1 ? "s" : ""}`;
+export type InviteState = { error?: string; summary?: InviteChip[] } | undefined;
+
+function count(n: number, singular: string, plural = `${singular}s`) {
+  return `${n} ${n > 1 ? plural : singular}`;
 }
 
 export async function inviteByEmailAction(
@@ -181,15 +181,18 @@ export async function inviteByEmailAction(
   }
   refresh();
 
-  const lines = [
-    result.invited.length > 0 && `${plural(result.invited.length, "invitation")} envoyée${result.invited.length > 1 ? "s" : ""}.`,
-    result.alreadyMember.length > 0 && `Déjà dans le groupe : ${result.alreadyMember.join(", ")}.`,
-    result.alreadyInvited.length > 0 && `Déjà invité : ${result.alreadyInvited.join(", ")}.`,
-    result.invalid.length > 0 && `Adresse invalide : ${result.invalid.join(", ")}.`,
-    result.failed.length > 0 && `Envoi impossible, réessayez : ${result.failed.join(", ")}.`,
-  ].filter((line): line is string => Boolean(line));
-  const tone = result.invalid.length + result.failed.length > 0 ? "error" : "success";
-  return { summary: { tone, lines } };
+  const summary: InviteChip[] = [];
+  const add = (tone: InviteChip["tone"], list: string[], label: string, plural?: string) => {
+    if (list.length === 0) return;
+    const names = tone === "ok" ? "" : ` : ${list.join(", ")}`;
+    summary.push({ tone, text: `${count(list.length, label, plural)}${names}` });
+  };
+  add("ok", result.invited, "invitée");
+  add("neutral", result.alreadyMember, "déjà membre", "déjà membres");
+  add("neutral", result.alreadyInvited, "déjà invitée", "déjà invitées");
+  add("accent", result.invalid, "invalide");
+  add("accent", result.failed, "échec d'envoi", "échecs d'envoi");
+  return { summary };
 }
 
 export async function cancelInvitationAction(

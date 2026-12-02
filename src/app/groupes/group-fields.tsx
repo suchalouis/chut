@@ -1,5 +1,4 @@
-const input =
-  "mt-1 block w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20 dark:border-white/20";
+import { fieldLabel, input, Optional } from "@/components/ui";
 
 /** Champs nom, date et budget, partagés par la création et la modification. */
 export function GroupFields({
@@ -11,40 +10,52 @@ export function GroupFields({
     defaults?.budgetCents != null ? String(defaults.budgetCents / 100).replace(".", ",") : "";
   return (
     <>
-      <label className="block">
-        <span className="text-sm font-medium">Nom du groupe</span>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor="group-name" className={fieldLabel}>
+          Nom du groupe <span className="text-accent-fg">*</span>
+        </label>
         <input
+          id="group-name"
           name="name"
           required
           maxLength={100}
           defaultValue={defaults?.name}
-          placeholder="Noël en famille"
+          placeholder="Ex. Noël en famille"
           className={input}
         />
-      </label>
+      </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-sm font-medium">Date de l&apos;échange</span>
+      <div className="flex flex-wrap gap-4">
+        <div className="flex flex-[1_1_220px] flex-col gap-1.5">
+          <label htmlFor="group-date" className={fieldLabel}>
+            Date d&apos;échange <Optional feminine />
+          </label>
           <input
+            id="group-date"
             name="exchangeDate"
             type="date"
             defaultValue={defaults?.exchangeDate ?? ""}
             className={input}
           />
-          <span className="mt-1 block text-xs text-zinc-500">Facultatif</span>
-        </label>
-        <label className="block">
-          <span className="text-sm font-medium">Budget indicatif (€)</span>
-          <input
-            name="budget"
-            inputMode="decimal"
-            defaultValue={budget}
-            placeholder="30"
-            className={input}
-          />
-          <span className="mt-1 block text-xs text-zinc-500">Facultatif</span>
-        </label>
+        </div>
+        <div className="flex flex-[1_1_160px] flex-col gap-1.5">
+          <label htmlFor="group-budget" className={fieldLabel}>
+            Budget <Optional />
+          </label>
+          <div className="relative">
+            <input
+              id="group-budget"
+              name="budget"
+              inputMode="decimal"
+              defaultValue={budget}
+              placeholder="30"
+              className={`${input} pr-10`}
+            />
+            <span aria-hidden="true" className="absolute top-1/2 right-3.5 -translate-y-1/2 text-muted">
+              €
+            </span>
+          </div>
+        </div>
       </div>
     </>
   );

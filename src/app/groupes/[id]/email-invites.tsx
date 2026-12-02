@@ -1,8 +1,16 @@
 "use client";
 
 import { useActionState, useTransition } from "react";
-import { buttonSecondary, card } from "@/components/app-header";
-import { FormMessage } from "@/components/auth-ui";
+import {
+  Badge,
+  buttonQuiet,
+  buttonPrimary,
+  card,
+  fieldLabel,
+  FormMessage,
+  input,
+  SubmitButton,
+} from "@/components/ui";
 import { cancelInvitationAction, inviteByEmailAction } from "../actions";
 
 interface PendingInvitation {
@@ -24,47 +32,61 @@ export function EmailInvites({
   const [cancelling, startCancel] = useTransition();
 
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">Inviter par e-mail</h2>
-      <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-        Chaque personne reçoit un lien personnel, valable 14 jours.
-      </p>
+    <section className={`${card} flex flex-col gap-4`}>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-[19px] font-bold">Inviter par e-mail</h2>
+        <p className="text-sm text-muted">Chaque personne reçoit un lien personnel, valable 14 jours.</p>
+      </div>
 
-      <form action={invite} className="mt-4 space-y-3">
+      <form action={invite} className="flex flex-col gap-4">
         <FormMessage>{state?.error}</FormMessage>
-        {state?.summary && (
-          <FormMessage tone={state.summary.tone}>
-            {state.summary.lines.map((line) => (
-              <span key={line} className="block">
-                {line}
-              </span>
-            ))}
-          </FormMessage>
-        )}
-        <label className="block text-sm">
-          <span className="font-medium">Adresses e-mail</span>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="invite-emails" className={fieldLabel}>
+            Adresses e-mail
+          </label>
           <textarea
+            id="invite-emails"
             name="emails"
             rows={3}
             required
-            placeholder={"marie@example.com, paul@example.com\nUne adresse par ligne ou séparées par des virgules"}
-            className="mt-1 block w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 text-sm outline-none focus:border-red-700 focus:ring-2 focus:ring-red-700/20 dark:border-white/20"
+            placeholder="marie@exemple.fr, paul@exemple.fr"
+            aria-describedby="invite-emails-hint"
+            className={`${input} resize-y py-3`}
           />
-        </label>
-        <button type="submit" disabled={sending} className={`${buttonSecondary} text-sm`}>
-          {sending ? "Envoi…" : "Envoyer les invitations"}
-        </button>
+          <span id="invite-emails-hint" className="text-[13px] text-muted">
+            Séparez les adresses par une virgule ou un retour à la ligne.
+          </span>
+        </div>
+        <SubmitButton
+          pending={sending}
+          pendingLabel="Envoi…"
+          className={`${buttonPrimary} self-start`}
+        >
+          Envoyer les invitations
+        </SubmitButton>
+        {state?.summary && state.summary.length > 0 && (
+          <div role="status" className="flex flex-wrap gap-2">
+            {state.summary.map((chip) => (
+              <Badge key={chip.text} tone={chip.tone}>
+                {chip.text}
+              </Badge>
+            ))}
+          </div>
+        )}
       </form>
 
       {pending.length > 0 && (
-        <div className="mt-5 border-t border-black/10 pt-4 dark:border-white/10">
-          <h3 className="text-sm font-semibold">En attente ({pending.length})</h3>
-          <ul className="mt-2 divide-y divide-black/10 dark:divide-white/10">
+        <div className="flex flex-col gap-2">
+          <strong className="text-sm text-muted">En attente ({pending.length})</strong>
+          <ul className="flex flex-col gap-2">
             {pending.map((invitation) => (
-              <li key={invitation.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <li
+                key={invitation.id}
+                className="flex items-center justify-between gap-2 rounded-xl bg-soft py-1 pr-1 pl-3.5 text-sm"
+              >
                 <span className="min-w-0 break-all">
                   {invitation.email}
-                  <span className="ml-2 text-xs text-zinc-500">
+                  <span className="ml-2 text-xs text-muted">
                     jusqu&apos;au {expiry.format(invitation.expiresAt)}
                   </span>
                 </span>
@@ -74,7 +96,7 @@ export function EmailInvites({
                   onClick={() =>
                     startCancel(async () => void (await cancelInvitationAction(groupId, invitation.id)))
                   }
-                  className="shrink-0 text-red-700 underline disabled:opacity-60 dark:text-red-400"
+                  className={`${buttonQuiet} shrink-0 text-sm`}
                 >
                   Annuler
                 </button>

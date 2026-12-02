@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
+import { buttonLink } from "@/components/ui";
 import { authClient, safeNextPath } from "@/lib/auth-client";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -33,26 +34,32 @@ export function SignUpForm() {
   return (
     <AuthCard
       title="Créer un compte"
+      subtitle="Pour organiser ou rejoindre un Secret Santa."
       footer={
         <>
-          Déjà inscrit ?{" "}
-          <Link href={`/connexion?suivant=${encodeURIComponent(next)}`} className="font-medium underline">
+          Déjà un compte ?
+          <Link href={`/connexion?suivant=${encodeURIComponent(next)}`} className={buttonLink}>
             Se connecter
           </Link>
         </>
       }
     >
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormMessage>{error}</FormMessage>
-        <Field label="Nom affiché" name="name" autoComplete="name" hint="Visible par les autres participants." />
-        <Field label="E-mail" name="email" type="email" autoComplete="email" />
+        <Field
+          label="Prénom ou nom affiché"
+          name="name"
+          autoComplete="name"
+          hint="Visible par les autres participants."
+        />
+        <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" />
         <Field
           label="Mot de passe"
           name="password"
           type="password"
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
-          hint={`Au moins ${MIN_PASSWORD_LENGTH} caractères.`}
+          hint={`${MIN_PASSWORD_LENGTH} caractères minimum.`}
         />
         <SubmitButton pending={pending}>Créer mon compte</SubmitButton>
       </form>

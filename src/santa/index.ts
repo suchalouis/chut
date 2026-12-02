@@ -4,6 +4,7 @@ import * as schema from "@/db/schema";
 import { assignments, exclusions, groups, participations, users } from "@/db/schema";
 import { cryptoRandom, drawAssignments, type Random } from "./draw";
 import { SantaError } from "./errors";
+import { renderEmail } from "./email-layout";
 import { invitationOperations } from "./invitations";
 import { oneLine, silentMailer, type SantaMailer } from "./mailer";
 import { wishlistOperations } from "./wishlist";
@@ -127,11 +128,16 @@ export function createSecretSanta({
         mailer.send({
           to: r.email,
           subject: oneLine(`Le tirage du Secret Santa « ${group.name} » a eu lieu`),
-          text:
-            `Bonjour ${r.name},\n\n` +
-            `Le tirage au sort du Secret Santa « ${group.name} » vient d'avoir lieu.\n` +
-            `Découvrez à qui vous offrez un cadeau (et sa liste de souhaits) ici :\n` +
-            `${appUrl}/groupes/${groupId}\n\nChut… c'est un secret !`,
+          ...renderEmail({
+            greeting: `Bonjour ${r.name},`,
+            title: `Le tirage de « ${group.name} » a eu lieu !`,
+            paragraphs: [
+              `Le tirage au sort du Secret Santa « ${group.name} » vient d'avoir lieu.`,
+              "Connectez-vous pour découvrir à qui vous offrez un cadeau, et consulter sa liste de souhaits.",
+            ],
+            action: { label: "Découvrir à qui j'offre", url: `${appUrl}/groupes/${groupId}` },
+            note: "Par discrétion, le nom n'apparaît jamais dans cet e-mail. Chut… c'est un secret !",
+          }),
         }),
       ),
     );
@@ -346,6 +352,7 @@ export function createSecretSanta({
         exchangeDate: group.exchangeDate,
         budgetCents: group.budgetCents,
         status: group.status,
+        organizerId: group.organizerId,
         organizerName: organizer?.name ?? "",
         isOrganizer,
         isMember,

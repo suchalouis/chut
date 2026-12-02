@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { card } from "@/components/app-header";
-import { FormMessage } from "@/components/auth-ui";
-import { leaveGroupAction, removeParticipantAction } from "../actions";
+import { useConfirm } from "@/components/confirm-dialog";
+import { CloseIcon } from "@/components/icons";
+import { card, FormMessage, Initial } from "@/components/ui";
+import { removeParticipantAction } from "../actions";
 
 interface Participant {
   userId: string;
@@ -14,61 +15,64 @@ export function Participants({
   groupId,
   participants,
   currentUserId,
+  organizerId,
   canRemove,
-  canLeave,
 }: {
   groupId: string;
   participants: Participant[];
   currentUserId: string;
+  organizerId: string | null;
   /** Organisateur, avant le tirage. */
   canRemove: boolean;
-  /** Participant non organisateur, avant le tirage. */
-  canLeave: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [dialog, confirm] = useConfirm();
 
-  function remove(p: Participant) {
+  async function remove(p: Participant) {
     const self = p.userId === currentUserId;
-    const question = self
-      ? "Ne plus participer au tirage ? Vous resterez l'organisateur du groupe."
-      : `Retirer ${p.name} du groupe ? Ses exclusions et sa liste de souhaits seront supprimées.`;
-    if (!confirm(question)) return;
+    const ok = await confirm(
+      self
+        ? {
+            title: "Vous retirer du tirage ?",
+            text: "Vous resterez l'organisateur du groupe, mais vous n'offrirez ni ne recevrez de cadeau.",
+            confirmLabel: "Me retirer",
+          }
+        : {
+            title: `Retirer ${p.name} ?`,
+            text: `${p.name} ne fera plus partie du groupe : ses exclusions et sa liste de souhaits seront supprimées.`,
+            confirmLabel: "Retirer",
+          },
+    );
+    if (!ok) return;
     startTransition(async () => {
       const result = await removeParticipantAction(groupId, p.userId);
       setError(result?.error ?? null);
     });
   }
 
-  function leave() {
-    if (!confirm("Quitter ce groupe ? Votre liste de souhaits pour ce groupe sera supprimée.")) return;
-    startTransition(async () => {
-      const result = await leaveGroupAction(groupId);
-      setError(result?.error ?? null);
-    });
-  }
-
   return (
-    <section className={card}>
-      <h2 className="text-lg font-semibold">Participants ({participants.length})</h2>
-      <div className="mt-2">
-        <FormMessage>{error}</FormMessage>
-      </div>
+    <section className={`${card} flex flex-col gap-4`}>
+      <h2 className="text-[19px] font-bold">Participants ({participants.length})</h2>
+      <FormMessage>{error}</FormMessage>
       {participants.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          Personne n&apos;a encore rejoint le groupe.
-        </p>
+        <p className="text-sm text-muted">Personne n&apos;a encore rejoint le groupe.</p>
       ) : (
-        <ul className="mt-3 flex flex-wrap gap-2">
+        <ul className="flex flex-wrap gap-2">
           {participants.map((p) => (
             <li
               key={p.userId}
-              className="flex items-center gap-1 rounded-full bg-black/5 py-1 pr-1 pl-3 text-sm dark:bg-white/10"
+              className={`inline-flex min-h-11 items-center rounded-full border border-line pl-2 font-medium ${
+                canRemove ? "pr-0.5" : "pr-4"
+              }`}
             >
-              <span className={canRemove ? "" : "pr-2"}>
-                {p.name}
-                {p.userId === currentUserId && " (vous)"}
-              </span>
+              <Initial name={p.name} />
+              {p.name}
+              {p.userId === currentUserId ? (
+                <span className="ml-1 text-muted">(vous)</span>
+              ) : (
+                p.userId === organizerId && <span className="ml-1 text-muted">· organisateur</span>
+              )}
               {canRemove && (
                 <button
                   type="button"
@@ -76,25 +80,16 @@ export function Participants({
                   onClick={() => remove(p)}
                   aria-label={`Retirer ${p.name}`}
                   title={`Retirer ${p.name}`}
-                  className="rounded-full px-2 text-zinc-500 hover:bg-black/10 hover:text-red-700 disabled:opacity-50 dark:hover:bg-white/10"
+                  className="ml-0.5 inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-soft hover:text-fg disabled:opacity-50"
                 >
-                  ×
+                  <CloseIcon size={16} />
                 </button>
               )}
             </li>
           ))}
         </ul>
       )}
-      {canLeave && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={leave}
-          className="mt-4 text-sm text-red-700 underline disabled:opacity-60 dark:text-red-400"
-        >
-          Quitter le groupe
-        </button>
-      )}
+      {dialog}
     </section>
   );
 }

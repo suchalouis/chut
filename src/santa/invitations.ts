@@ -1,5 +1,7 @@
 import { and, eq, gt, inArray } from "drizzle-orm";
 import { emailInvitations, groups, participations, users } from "@/db/schema";
+import { formatBudget, formatDate } from "@/lib/format";
+import { renderEmail } from "./email-layout";
 import { SantaError } from "./errors";
 import { oneLine, type SantaMailer } from "./mailer";
 import type { SantaDb, Tx } from ".";
@@ -43,15 +45,27 @@ function newToken(): string {
 function formatInviteEmail(input: {
   organizerName: string;
   groupName: string;
+  exchangeDate: string | null;
+  budgetCents: number | null;
   url: string;
 }) {
+  const date = formatDate(input.exchangeDate);
+  const budget = formatBudget(input.budgetCents);
+  const details = [date && `Échange le ${date}`, budget && `budget de ${budget}`]
+    .filter(Boolean)
+    .join(", ");
   return {
     subject: oneLine(`${input.organizerName} vous invite au Secret Santa « ${input.groupName} »`),
-    text:
-      `Bonjour,\n\n` +
-      `${input.organizerName} vous invite à participer au Secret Santa « ${input.groupName} ».\n\n` +
-      `Pour rejoindre le groupe, ouvrez ce lien (valable ${INVITATION_VALIDITY_DAYS} jours) :\n${input.url}\n\n` +
-      `Si vous ne connaissez pas cette personne, ignorez simplement cet e-mail.`,
+    ...renderEmail({
+      greeting: "Bonjour,",
+      title: `${input.organizerName} vous invite à son Secret Santa « ${input.groupName} »`,
+      paragraphs: [
+        `${input.organizerName} vous invite à participer au Secret Santa « ${input.groupName} ».`,
+        `${details ? `${details}. ` : ""}Rejoignez le groupe pour participer au tirage et ajouter vos idées de cadeaux.`,
+      ],
+      action: { label: "Rejoindre le groupe", url: input.url },
+      note: `Ce lien est valable ${INVITATION_VALIDITY_DAYS} jours. Si vous ne connaissez pas cette personne, ignorez simplement cet e-mail.`,
+    }),
   };
 }
 
@@ -155,6 +169,8 @@ export function invitationOperations({ db, mailer, appUrl, now, lockOpenGroupAsO
                 ...formatInviteEmail({
                   organizerName: organizer?.name ?? "Un organisateur",
                   groupName: created.group.name,
+                  exchangeDate: created.group.exchangeDate,
+                  budgetCents: created.group.budgetCents,
                   url: `${appUrl}/invitation/${invitation.token}`,
                 }),
               });

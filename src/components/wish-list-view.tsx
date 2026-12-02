@@ -1,42 +1,43 @@
 import type { Wish } from "@/santa/wishlist";
+import { ExternalIcon } from "./icons";
 
-/** Affiche le lien d'une idée en lecture seule (hôte seul, ouverture dans un nouvel onglet). */
+/** Lien d'une idée : hôte et chemin lisibles, ouverture dans un nouvel onglet. */
 export function WishLink({ url }: { url: string }) {
-  let host = url;
+  let label = url;
   try {
-    host = new URL(url).host.replace(/^www\./, "");
+    const parsed = new URL(url);
+    label = `${parsed.host.replace(/^www\./, "")}${parsed.pathname === "/" ? "" : parsed.pathname}`;
   } catch {}
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      className="text-sm text-red-700 underline break-all dark:text-red-400"
+      className="inline-flex min-h-7 max-w-full items-center gap-1.5 text-sm text-accent-fg hover:text-accent-h"
     >
-      {host} ↗
+      <span className="truncate">{label}</span>
+      <ExternalIcon size={14} className="shrink-0" />
     </a>
   );
 }
 
+/** Liste de souhaits en lecture seule, numérotée (vue par la personne qui offre). */
 export function WishListView({ wishes, emptyText }: { wishes: Wish[]; emptyText: string }) {
   if (wishes.length === 0) {
-    return <p className="text-sm text-zinc-600 dark:text-zinc-400">{emptyText}</p>;
+    return <p className="rounded-xl bg-soft p-5 text-center text-muted">{emptyText}</p>;
   }
   return (
-    <ol className="space-y-3">
-      {wishes.map((wish) => (
-        <li key={wish.id} className="rounded-lg bg-black/5 px-4 py-3 dark:bg-white/5">
-          <p className="font-medium">{wish.title}</p>
-          {wish.note && (
-            <p className="mt-1 text-sm whitespace-pre-line text-zinc-600 dark:text-zinc-400">
-              {wish.note}
-            </p>
-          )}
-          {wish.url && (
-            <div className="mt-1">
-              <WishLink url={wish.url} />
-            </div>
-          )}
+    <ol className="flex flex-col gap-2.5">
+      {wishes.map((wish, index) => (
+        <li key={wish.id} className="flex gap-3.5 rounded-xl border border-line px-4 py-3.5">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-soft text-[13px] font-bold">
+            {index + 1}
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <strong>{wish.title}</strong>
+            {wish.url && <WishLink url={wish.url} />}
+            {wish.note && <p className="text-sm whitespace-pre-line text-muted">{wish.note}</p>}
+          </div>
         </li>
       ))}
     </ol>

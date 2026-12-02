@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { AppHeader, card } from "@/components/app-header";
+import { AppHeader } from "@/components/app-header";
+import { BackLink, Loading } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 import { NewGroupForm } from "./new-group-form";
 
@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Nouveau groupe · Secret Santa" };
 
 export default function NewGroupPage() {
   return (
-    <Suspense fallback={<p className="p-10 text-center text-zinc-500">Chargement…</p>}>
+    <Suspense fallback={<Loading />}>
       <NewGroup />
     </Suspense>
   );
@@ -20,14 +20,10 @@ async function NewGroup() {
   return (
     <>
       <AppHeader userName={user.name} />
-      <main className="mx-auto w-full max-w-xl flex-1 px-4 py-10">
-        <Link href="/groupes" className="text-sm text-zinc-600 underline dark:text-zinc-400">
-          ← Mes groupes
-        </Link>
-        <h1 className="mt-2 mb-6 text-3xl font-semibold tracking-tight">Nouveau groupe</h1>
-        <div className={card}>
-          <NewGroupForm />
-        </div>
+      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-6 px-5 pt-10 pb-16">
+        <BackLink href="/groupes">Mes groupes</BackLink>
+        <h1 className="text-3xl font-extrabold tracking-tight">Créer un groupe</h1>
+        <NewGroupForm />
       </main>
     </>
   );

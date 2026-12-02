@@ -2,25 +2,29 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AppHeader, card } from "@/components/app-header";
+import { AppHeader } from "@/components/app-header";
+import { ClockIcon, LockIcon, PencilIcon } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
+import { BackLink, card, Loading } from "@/components/ui";
+import { WishListView } from "@/components/wish-list-view";
 import { formatBudget, formatDate } from "@/lib/format";
 import { getSanta } from "@/lib/santa";
 import { requireUser } from "@/lib/session";
 import { MIN_PARTICIPANTS, SantaError } from "@/santa";
 import { DrawButton } from "./draw-button";
-import { Exclusions } from "./exclusions";
 import { EmailInvites } from "./email-invites";
+import { Exclusions } from "./exclusions";
 import { InviteLink } from "./invite-link";
+import { LeaveGroup } from "./leave-group";
 import { MyWishlist } from "./my-wishlist";
 import { Participants } from "./participants";
-import { WishListView } from "@/components/wish-list-view";
+import { RevealCard } from "./reveal-card";
 
 export const metadata: Metadata = { title: "Groupe · Secret Santa" };
 
 export default function GroupPage({ params }: PageProps<"/groupes/[id]">) {
   return (
-    <Suspense fallback={<p className="p-10 text-center text-zinc-500">Chargement…</p>}>
+    <Suspense fallback={<Loading />}>
       <Group params={params} />
     </Suspense>
   );
@@ -38,12 +42,12 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
     if (error instanceof SantaError) notFound();
     throw error;
   }
-  const assignment =
-    group.status === "drawn" && group.isMember ? await santa.getMyAssignment(user.id, id) : null;
+  const drawn = group.status === "drawn";
+  const assignment = drawn && group.isMember ? await santa.getMyAssignment(user.id, id) : null;
   const [myWishes, recipientWishes] = group.isMember
     ? await Promise.all([santa.getMyWishlist(user.id, id), santa.getRecipientWishlist(user.id, id)])
     : [[], null];
-  const canEdit = group.isOrganizer && group.status === "open";
+  const canEdit = group.isOrganizer && !drawn;
   const pendingInvitations = canEdit ? await santa.listPendingInvitations(user.id, id) : [];
 
   const details = [
@@ -55,54 +59,66 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <AppHeader userName={user.name} />
-      <main className="mx-auto w-full max-w-3xl flex-1 space-y-6 px-4 py-10">
-        <div>
-          <Link href="/groupes" className="text-sm text-zinc-600 underline dark:text-zinc-400">
-            ← Mes groupes
-          </Link>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">{group.name}</h1>
+      <main className="mx-auto flex w-full max-w-[760px] flex-1 flex-col gap-5 px-4 pt-7 pb-20">
+        <div className="flex flex-col gap-2.5">
+          <BackLink href="/groupes">Mes groupes</BackLink>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-[32px] leading-tight font-extrabold tracking-tight">{group.name}</h1>
             <StatusBadge status={group.status} />
             {group.isOrganizer && (
               <Link
                 href={`/groupes/${group.id}/modifier`}
-                className="ml-auto text-sm text-zinc-600 underline dark:text-zinc-400"
+                className="ml-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent-fg hover:text-accent-h"
               >
+                <PencilIcon size={16} />
                 Modifier
               </Link>
             )}
           </div>
-          <p className="mt-2 text-zinc-600 dark:text-zinc-400">{details.join(" · ")}</p>
+          <p className="text-muted">{details.join(" · ")}</p>
         </div>
 
         {assignment && (
-          <section className="rounded-2xl bg-red-700 p-6 text-white">
-            <p className="text-sm opacity-90">Vous offrez un cadeau à</p>
-            <p className="mt-1 text-3xl font-semibold">{assignment.displayName}</p>
-            <p className="mt-2 text-sm opacity-90">Chut… c&apos;est un secret 🤫</p>
-          </section>
+          <RevealCard groupId={group.id} recipientName={assignment.displayName}>
+            <section className={`${card} flex flex-col gap-4`}>
+              <h2 className="text-[19px] font-bold">Liste de souhaits de {assignment.displayName}</h2>
+              <WishListView
+                wishes={recipientWishes ?? []}
+                emptyText={`${assignment.displayName} n'a pas encore ajouté d'idée. Revenez plus tard !`}
+              />
+            </section>
+          </RevealCard>
         )}
 
-        {assignment && recipientWishes && (
-          <section className={card}>
-            <h2 className="mb-3 text-lg font-semibold">
-              Liste de souhaits de {assignment.displayName}
-            </h2>
-            <WishListView
-              wishes={recipientWishes}
-              emptyText={`${assignment.displayName} n'a pas encore ajouté d'idée. Revenez plus tard !`}
-            />
-          </section>
+        {drawn && !group.isMember && (
+          <div role="status" className={`${card} flex items-start gap-3.5`}>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-soft text-muted">
+              <LockIcon size={22} />
+            </span>
+            <p className="leading-relaxed">
+              Le tirage a eu lieu. En tant qu&apos;organisateur non participant, vous ne connaissez
+              pas les attributions.
+            </p>
+          </div>
+        )}
+
+        {!drawn && !group.isOrganizer && (
+          <div
+            role="status"
+            className="flex items-start gap-3.5 rounded-2xl border border-dashed border-line bg-card px-5 py-[18px]"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-fg">
+              <ClockIcon size={22} />
+            </span>
+            <p className="leading-relaxed">
+              Le tirage n&apos;a pas encore eu lieu. Revenez ici quand {group.organizerName}{" "}
+              l&apos;aura lancé : vous recevrez aussi un e-mail. D&apos;ici là, complétez votre
+              liste de souhaits !
+            </p>
+          </div>
         )}
 
         {group.isMember && <MyWishlist groupId={group.id} wishes={myWishes} />}
-
-        {group.status === "drawn" && !group.isMember && (
-          <p className={card}>
-            Le tirage a eu lieu. Chaque participant voit maintenant la personne qu&apos;il a tirée ;
-            en tant qu&apos;organisateur non participant, vous ne connaissez pas les attributions.
-          </p>
-        )}
 
         {canEdit && group.inviteToken && (
           <InviteLink groupId={group.id} inviteToken={group.inviteToken} />
@@ -114,8 +130,8 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
           groupId={group.id}
           participants={group.participants}
           currentUserId={user.id}
+          organizerId={group.organizerId}
           canRemove={canEdit}
-          canLeave={group.status === "open" && group.isMember && !group.isOrganizer}
         />
 
         {canEdit && (
@@ -134,11 +150,8 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
           />
         )}
 
-        {group.status === "open" && !group.isOrganizer && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Le tirage n&apos;a pas encore eu lieu. Revenez ici quand {group.organizerName} l&apos;aura
-            lancé pour découvrir à qui vous offrez un cadeau.
-          </p>
+        {!drawn && group.isMember && !group.isOrganizer && (
+          <LeaveGroup groupId={group.id} groupName={group.name} />
         )}
       </main>
     </>

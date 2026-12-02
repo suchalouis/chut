@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
+import { buttonPrimaryBlock } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -32,23 +33,26 @@ export function ResetPasswordForm() {
     router.push("/connexion?reinitialise=1");
   }
 
-  const footer = (
-    <Link href="/mot-de-passe-oublie" className="font-medium underline">
-      Demander un nouveau lien
-    </Link>
-  );
-
   if (!token || linkError) {
     return (
-      <AuthCard title="Lien invalide" footer={footer}>
-        <FormMessage>Ce lien de réinitialisation est invalide ou a expiré.</FormMessage>
+      <AuthCard title="Nouveau mot de passe">
+        <FormMessage>
+          <strong className="block">Ce lien a expiré.</strong>
+          Les liens de réinitialisation sont valables 1 heure. Demandez-en un nouveau.
+        </FormMessage>
+        <Link href="/mot-de-passe-oublie" className={buttonPrimaryBlock}>
+          Demander un nouveau lien
+        </Link>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="Nouveau mot de passe" footer={footer}>
-      <form onSubmit={onSubmit} className="space-y-4">
+    <AuthCard
+      title="Nouveau mot de passe"
+      subtitle={`Choisissez-en un d'au moins ${MIN_PASSWORD_LENGTH} caractères.`}
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <FormMessage>{error}</FormMessage>
         <Field
           label="Nouveau mot de passe"
@@ -56,7 +60,7 @@ export function ResetPasswordForm() {
           type="password"
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
-          hint={`Au moins ${MIN_PASSWORD_LENGTH} caractères.`}
+          hint={`${MIN_PASSWORD_LENGTH} caractères minimum.`}
         />
         <Field
           label="Confirmation"
@@ -65,7 +69,7 @@ export function ResetPasswordForm() {
           autoComplete="new-password"
           minLength={MIN_PASSWORD_LENGTH}
         />
-        <SubmitButton pending={pending}>Changer le mot de passe</SubmitButton>
+        <SubmitButton pending={pending}>Enregistrer</SubmitButton>
       </form>
     </AuthCard>
   );

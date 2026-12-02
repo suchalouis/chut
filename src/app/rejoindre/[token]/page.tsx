@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { buttonPrimary, buttonSecondary } from "@/components/app-header";
-import { AuthCard, FormMessage } from "@/components/auth-ui";
-import { formatBudget, formatDate } from "@/lib/format";
+import { InviteLayout, InviteProblem, InviteSummary, SignInChoices } from "@/components/invite-card";
+import { Loading } from "@/components/ui";
 import { getSanta } from "@/lib/santa";
 import { getOptionalUser } from "@/lib/session";
 import { SantaError } from "@/santa";
@@ -13,7 +11,7 @@ export const metadata: Metadata = { title: "Invitation · Secret Santa" };
 
 export default function JoinPage({ params }: PageProps<"/rejoindre/[token]">) {
   return (
-    <Suspense fallback={<p className="p-10 text-center text-zinc-500">Chargement…</p>}>
+    <Suspense fallback={<Loading />}>
       <Join params={params} />
     </Suspense>
   );
@@ -22,6 +20,7 @@ export default function JoinPage({ params }: PageProps<"/rejoindre/[token]">) {
 async function Join({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const santa = getSanta();
+  const user = await getOptionalUser();
 
   let invite;
   try {
@@ -29,62 +28,44 @@ async function Join({ params }: { params: Promise<{ token: string }> }) {
   } catch (error) {
     if (!(error instanceof SantaError)) throw error;
     return (
-      <AuthCard title="Invitation invalide">
-        <FormMessage>
-          Ce lien d&apos;invitation n&apos;est pas valide. Demandez-en un nouveau à
-          l&apos;organisateur.
-        </FormMessage>
-      </AuthCard>
+      <InviteLayout userName={user?.name}>
+        <InviteProblem
+          kind="invalid"
+          text="Il a peut-être été remplacé par l'organisateur. Demandez-lui un nouveau lien."
+          action={user ? { href: "/groupes", label: "Mes groupes" } : { href: "/", label: "Accueil" }}
+        />
+      </InviteLayout>
     );
   }
 
-  const user = await getOptionalUser();
   const alreadyMember =
-    user !== null &&
-    (await santa.listMyGroups(user.id)).some((g) => g.id === invite.groupId);
-  const here = `/rejoindre/${token}`;
-  const details = [
-    formatDate(invite.exchangeDate) && `Échange le ${formatDate(invite.exchangeDate)}`,
-    formatBudget(invite.budgetCents) && `Budget : ${formatBudget(invite.budgetCents)}`,
-  ].filter(Boolean);
+    user !== null && (await santa.listMyGroups(user.id)).some((g) => g.id === invite.groupId);
 
   return (
-    <AuthCard title={invite.name}>
-      <p className="text-zinc-700 dark:text-zinc-300">
-        <strong>{invite.organizerName}</strong> vous invite à participer à ce Secret Santa.
-      </p>
-      {details.length > 0 && (
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{details.join(" · ")}</p>
+    <InviteLayout userName={user?.name}>
+      {alreadyMember ? (
+        <InviteProblem
+          kind="member"
+          text="Pas besoin de le rejoindre une seconde fois."
+          action={{ href: `/groupes/${invite.groupId}`, label: "Voir le groupe", primary: true }}
+        />
+      ) : invite.status === "drawn" ? (
+        <InviteProblem
+          kind="drawn"
+          text={`Le groupe « ${invite.name} » est verrouillé : il n'est plus possible de le rejoindre.`}
+          action={user ? { href: "/groupes", label: "Mes groupes" } : { href: "/", label: "Accueil" }}
+        />
+      ) : (
+        <>
+          <InviteSummary
+            organizerName={invite.organizerName}
+            groupName={invite.name}
+            exchangeDate={invite.exchangeDate}
+            budgetCents={invite.budgetCents}
+          />
+          {user ? <JoinButton token={token} /> : <SignInChoices here={`/rejoindre/${token}`} />}
+        </>
       )}
-
-      <div className="mt-6 space-y-3">
-        {alreadyMember ? (
-          <Link href={`/groupes/${invite.groupId}`} className={`${buttonPrimary} w-full`}>
-            Vous faites partie du groupe : l&apos;ouvrir
-          </Link>
-        ) : invite.status === "drawn" ? (
-          <FormMessage>
-            Le tirage a déjà eu lieu : il n&apos;est plus possible de rejoindre ce groupe.
-          </FormMessage>
-        ) : user ? (
-          <JoinButton token={token} userName={user.name} />
-        ) : (
-          <>
-            <Link
-              href={`/inscription?suivant=${encodeURIComponent(here)}`}
-              className={`${buttonPrimary} w-full`}
-            >
-              Créer un compte pour participer
-            </Link>
-            <Link
-              href={`/connexion?suivant=${encodeURIComponent(here)}`}
-              className={`${buttonSecondary} w-full`}
-            >
-              J&apos;ai déjà un compte
-            </Link>
-          </>
-        )}
-      </div>
-    </AuthCard>
+    </InviteLayout>
   );
 }

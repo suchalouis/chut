@@ -1,6 +1,6 @@
-/** Envoi d'e-mails tel que le domaine en a besoin (texte brut). */
+/** Envoi d'e-mails tel que le domaine en a besoin (texte brut, HTML facultatif). */
 export interface SantaMailer {
-  send(message: { to: string; subject: string; text: string }): Promise<void>;
+  send(message: { to: string; subject: string; text: string; html?: string }): Promise<void>;
 }
 
 /** Par défaut, aucun e-mail n'est envoyé. */

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
+import { buttonLink } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 
 export function ForgotPasswordForm() {
@@ -27,25 +28,24 @@ export function ForgotPasswordForm() {
   return (
     <AuthCard
       title="Mot de passe oublié"
+      subtitle="Indiquez votre e-mail, nous vous enverrons un lien pour en choisir un nouveau."
       footer={
-        <Link href="/connexion" className="font-medium underline">
-          Retour à la connexion
+        <Link href="/connexion" className={buttonLink}>
+          ← Retour à la connexion
         </Link>
       }
     >
       {sent ? (
         <FormMessage tone="success">
-          Si un compte existe pour cette adresse, un e-mail avec un lien de réinitialisation
-          vient d&apos;être envoyé. Le lien est valable une heure.
+          Si un compte existe, un e-mail vous a été envoyé. Le lien est valable 1 heure.
         </FormMessage>
       ) : (
-        <form onSubmit={onSubmit} className="space-y-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Saisissez votre e-mail : nous vous enverrons un lien pour choisir un nouveau mot de passe.
-          </p>
+        <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <FormMessage>{error}</FormMessage>
-          <Field label="E-mail" name="email" type="email" autoComplete="email" />
-          <SubmitButton pending={pending}>Envoyer le lien</SubmitButton>
+          <Field label="Adresse e-mail" name="email" type="email" autoComplete="email" />
+          <SubmitButton pending={pending} pendingLabel="Envoi…">
+            Envoyer le lien
+          </SubmitButton>
         </form>
       )}
     </AuthCard>

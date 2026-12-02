@@ -20,7 +20,7 @@ export function SignOutButton() {
       type="button"
       onClick={signOut}
       disabled={pending}
-      className="rounded-lg border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5 disabled:opacity-60 dark:border-white/20 dark:hover:bg-white/10"
+      className="min-h-11 shrink-0 rounded-xl px-3 text-muted hover:bg-soft hover:text-fg disabled:opacity-60"
     >
       Se déconnecter
     </button>

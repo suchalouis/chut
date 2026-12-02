@@ -1,26 +1,100 @@
 @import "tailwindcss";
 
+/* Jetons de la maquette « Secret Santa — Maquettes » (clair / sombre). */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #fafafa;
+  --card: #ffffff;
+  --fg: #18181b;
+  --muted: #52525b;
+  --line: #e4e4e7;
+  --soft: #f4f4f5;
+  --accent: #b91c1c;
+  --accent-h: #991b1b;
+  --accent-soft: #fef2f2;
+  --accent-fg: #b91c1c;
+  --ok: #15803d;
+  --ok-soft: #f0fdf4;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #09090b;
+    --card: #18181b;
+    --fg: #fafafa;
+    --muted: #a1a1aa;
+    --line: #3f3f46;
+    --soft: #27272a;
+    --accent: #dc2626;
+    --accent-h: #b91c1c;
+    --accent-soft: #450a0a;
+    --accent-fg: #fca5a5;
+    --ok: #4ade80;
+    --ok-soft: #052e16;
+    color-scheme: dark;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-accent: var(--accent);
+  --color-accent-h: var(--accent-h);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* Carte du tirage : retournement 3D au dévoilement. */
+.flip {
+  display: grid;
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.flip.on {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+.pop {
+  animation: pop 0.6s 0.5s both;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip {
+    transition: none;
+  }
+  .pop {
+    animation: none;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(9 9 11 / 0.55);
 }
