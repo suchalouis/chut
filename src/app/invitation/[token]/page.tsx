@@ -8,7 +8,7 @@ import { getOptionalUser } from "@/lib/session";
 import { SantaError } from "@/santa";
 import { AcceptButton } from "./accept-button";
 
-export const metadata: Metadata = { title: "Invitation · Secret Santa" };
+export const metadata: Metadata = { title: "Invitation · Chut." };
 
 export default function EmailInvitationPage({ params }: PageProps<"/invitation/[token]">) {
   return (

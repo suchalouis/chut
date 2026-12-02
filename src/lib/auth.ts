@@ -10,7 +10,7 @@ import { getEmailSender } from "./email";
 export const MIN_PASSWORD_LENGTH = 8;
 
 export const auth = betterAuth({
-  appName: "Secret Santa",
+  appName: "Chut.",
   database: drizzleAdapter(getDb(), { provider: "pg", usePlural: true, schema }),
   emailAndPassword: {
     enabled: true,
@@ -22,7 +22,7 @@ export const auth = betterAuth({
     async sendResetPassword({ user, url }) {
       await getEmailSender().send({
         to: user.email,
-        subject: "Réinitialisation de votre mot de passe Secret Santa",
+        subject: "Réinitialisation de votre mot de passe",
         ...renderEmail({
           greeting: `Bonjour ${user.name},`,
           title: "Choisissez un nouveau mot de passe",

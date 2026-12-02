@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Jetons de la maquette « Secret Santa — Maquettes » (clair / sombre). */
+/* Jetons de couleur de la maquette Chut. (clair / sombre). */
 :root {
   --bg: #fafafa;
   --card: #ffffff;

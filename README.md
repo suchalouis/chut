@@ -1,4 +1,4 @@
-# Secret Santa
+# Chut.
 
 Application web pour organiser des Secret Santa : groupes, invitations, exclusions, tirage au sort et listes de souhaits. Voir la spec dans [specs/secret-santa-mvp.md](specs/secret-santa-mvp.md).
 

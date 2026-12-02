@@ -9,7 +9,7 @@ import { formatBudget, formatDate } from "@/lib/format";
 import { getSanta } from "@/lib/santa";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Mes groupes · Secret Santa" };
+export const metadata: Metadata = { title: "Mes groupes · Chut." };
 
 export default function GroupsPage() {
   return (

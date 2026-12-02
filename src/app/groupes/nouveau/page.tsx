@@ -5,7 +5,7 @@ import { BackLink, Loading } from "@/components/ui";
 import { requireUser } from "@/lib/session";
 import { NewGroupForm } from "./new-group-form";
 
-export const metadata: Metadata = { title: "Nouveau groupe · Secret Santa" };
+export const metadata: Metadata = { title: "Nouveau groupe · Chut." };
 
 export default function NewGroupPage() {
   return (

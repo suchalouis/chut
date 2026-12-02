@@ -20,7 +20,7 @@ import { MyWishlist } from "./my-wishlist";
 import { Participants } from "./participants";
 import { RevealCard } from "./reveal-card";
 
-export const metadata: Metadata = { title: "Groupe · Secret Santa" };
+export const metadata: Metadata = { title: "Groupe · Chut." };
 
 export default function GroupPage({ params }: PageProps<"/groupes/[id]">) {
   return (

@@ -47,7 +47,12 @@ export function renderEmail(content: EmailContent): { text: string; html: string
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e4e4e7;padding:32px 12px">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border:1px solid #d4d4d8;border-radius:8px;font-family:Arial,Helvetica,sans-serif;color:#18181b">
-<tr><td style="padding:20px 28px;border-bottom:1px solid #e4e4e7;font-weight:bold;font-size:17px">🎁 Secret Santa</td></tr>
+<tr><td style="padding:20px 28px;border-bottom:1px solid #e4e4e7">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr>
+<td style="width:28px;height:22px;background:#b91c1c;border-radius:6px 6px 6px 2px;color:#ffffff;font-size:11px;line-height:22px;text-align:center;letter-spacing:1px;font-weight:bold">&#8226;&#8226;&#8226;</td>
+<td style="padding-left:10px;font-weight:bold;font-size:18px">Chut.</td>
+</tr></table>
+</td></tr>
 <tr><td style="padding:28px">
 <h1 style="margin:0 0 16px;font-size:21px;line-height:1.35">${e(content.title)}</h1>
 ${paragraphs}

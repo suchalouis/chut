@@ -37,7 +37,7 @@ export function getEmailSender(): EmailSender {
   if (!sender) {
     const apiKey = process.env.RESEND_API_KEY;
     sender = apiKey
-      ? createResendEmailSender(apiKey, process.env.EMAIL_FROM ?? "Secret Santa <onboarding@resend.dev>")
+      ? createResendEmailSender(apiKey, process.env.EMAIL_FROM ?? "Chut. <onboarding@resend.dev>")
       : consoleEmailSender;
   }
   return sender;

@@ -7,7 +7,7 @@ import { getOptionalUser } from "@/lib/session";
 import { SantaError } from "@/santa";
 import { JoinButton } from "./join-button";
 
-export const metadata: Metadata = { title: "Invitation · Secret Santa" };
+export const metadata: Metadata = { title: "Invitation · Chut." };
 
 export default function JoinPage({ params }: PageProps<"/rejoindre/[token]">) {
   return (

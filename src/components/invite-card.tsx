@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppHeader } from "./app-header";
+import { ChutLogo } from "./logo";
 import { BrokenLinkIcon, CheckIcon, LockIcon } from "./icons";
 import { buttonPrimaryBlock, buttonShape } from "./ui";
 import { formatBudget, formatDate } from "@/lib/format";
@@ -35,11 +36,8 @@ export function InviteSummary({
   const budget = formatBudget(budgetCents);
   return (
     <>
-      <span
-        aria-hidden="true"
-        className="flex size-16 items-center justify-center rounded-full bg-accent-soft text-3xl"
-      >
-        🎁
+      <span className="flex size-16 items-center justify-center rounded-full bg-accent-soft">
+        <ChutLogo size={34} dots="#ffffff" />
       </span>
       <h1 className="text-2xl leading-snug font-extrabold">
         {organizerName} vous invite à rejoindre « {groupName} »

@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/session";
 import { SantaError } from "@/santa";
 import { DeleteGroup, EditGroupForm } from "./edit-group-form";
 
-export const metadata: Metadata = { title: "Modifier le groupe · Secret Santa" };
+export const metadata: Metadata = { title: "Modifier le groupe · Chut." };
 
 export default function EditGroupPage({ params }: PageProps<"/groupes/[id]/modifier">) {
   return (

@@ -8,8 +8,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Secret Santa",
-  description: "Organisez vos Secret Santa en ligne",
+  title: "Chut.",
+  description: "Chut. : organisez vos Secret Santa en ligne, sans bouts de papier.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

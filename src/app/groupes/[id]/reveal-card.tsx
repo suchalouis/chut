@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { ChutLogo } from "@/components/logo";
 
 const REVEAL_EVENT = "santa-reveal";
 
@@ -55,9 +56,7 @@ export function RevealCard({
             tabIndex={revealed ? -1 : 0}
             className="flip-face flex min-h-[360px] cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-accent bg-accent-soft p-8 text-accent-fg"
           >
-            <span aria-hidden="true" className="text-7xl leading-none">
-              🎁
-            </span>
+            <ChutLogo size={80} dots="#ffffff" />
             <span className="text-2xl font-extrabold">Le tirage a eu lieu !</span>
             <span className="inline-flex min-h-12 items-center rounded-xl bg-accent px-6 font-semibold text-white">
               Découvrir à qui j&apos;offre
