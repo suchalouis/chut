@@ -1,0 +1,29 @@
+import "server-only";
+import { getDb } from "@/db/client";
+import { createSecretSanta, type SantaErrorCode, type SecretSanta } from "@/santa";
+
+let santa: SecretSanta | undefined;
+
+/** Module domaine branché sur la base de l'application. */
+export function getSanta(): SecretSanta {
+  santa ??= createSecretSanta({ db: getDb() });
+  return santa;
+}
+
+const MESSAGES: Record<SantaErrorCode, string> = {
+  group_not_found: "Ce groupe n'existe pas.",
+  invalid_group: "Vérifiez le nom du groupe et le budget.",
+  invalid_invite: "Ce lien d'invitation n'est pas valide. Demandez-en un nouveau à l'organisateur.",
+  not_organizer: "Seul l'organisateur peut faire cela.",
+  not_member: "Vous ne faites pas partie de ce groupe.",
+  already_member: "Vous faites déjà partie de ce groupe.",
+  group_locked: "Le tirage a déjà eu lieu : le groupe ne peut plus être modifié.",
+  invalid_exclusion: "Une personne ne peut pas s'exclure elle-même.",
+  not_enough_participants: "Il faut au moins 3 participants pour lancer le tirage.",
+  draw_impossible:
+    "Aucun tirage ne respecte toutes les exclusions. Supprimez-en quelques-unes puis réessayez.",
+};
+
+export function santaErrorMessage(code: SantaErrorCode): string {
+  return MESSAGES[code];
+}

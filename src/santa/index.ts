@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { assignments, exclusions, groups, participations, users } from "@/db/schema";
@@ -11,6 +11,7 @@ export type SantaDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export type SantaErrorCode =
   | "group_not_found"
+  | "invalid_group"
   | "invalid_invite"
   | "not_organizer"
   | "not_member"
@@ -31,6 +32,7 @@ export class SantaError extends Error {
 type Tx = Parameters<Parameters<SantaDb["transaction"]>[0]>[0];
 
 export const MIN_PARTICIPANTS = 3;
+export const MAX_GROUP_NAME_LENGTH = 100;
 
 export interface SantaDeps {
   db: SantaDb;
@@ -81,11 +83,20 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
 
   return {
     async createGroup(userId: string, input: NewGroup) {
+      const name = input.name.trim();
+      const budget = input.budgetCents ?? null;
+      if (
+        name.length === 0 ||
+        name.length > MAX_GROUP_NAME_LENGTH ||
+        (budget !== null && (!Number.isInteger(budget) || budget < 0))
+      ) {
+        throw new SantaError("invalid_group");
+      }
       return db.transaction(async (tx) => {
         const [group] = await tx
           .insert(groups)
           .values({
-            name: input.name,
+            name,
             exchangeDate: input.exchangeDate ?? null,
             budgetCents: input.budgetCents ?? null,
             organizerId: userId,
@@ -168,6 +179,141 @@ export function createSecretSanta({ db, random = cryptoRandom }: SantaDeps) {
         await tx.insert(assignments).values(
           [...result].map(([giverId, receiverId]) => ({ groupId, giverId, receiverId })),
         );
+      });
+    },
+
+    /** Groupes que l'utilisateur organise ou auxquels il participe, du plus récent au plus ancien. */
+    async listMyGroups(userId: string) {
+      const counts = db
+        .select({ groupId: participations.groupId, n: count().as("n") })
+        .from(participations)
+        .groupBy(participations.groupId)
+        .as("counts");
+      const mine = db
+        .select({ groupId: participations.groupId })
+        .from(participations)
+        .where(eq(participations.userId, userId))
+        .as("mine");
+
+      const rows = await db
+        .select({
+          id: groups.id,
+          name: groups.name,
+          exchangeDate: groups.exchangeDate,
+          budgetCents: groups.budgetCents,
+          status: groups.status,
+          organizerId: groups.organizerId,
+          participantCount: sql<number>`coalesce(${counts.n}, 0)::int`,
+        })
+        .from(groups)
+        .leftJoin(counts, eq(counts.groupId, groups.id))
+        .leftJoin(mine, eq(mine.groupId, groups.id))
+        .where(or(eq(groups.organizerId, userId), isNotNull(mine.groupId)))
+        .orderBy(desc(groups.createdAt));
+      return rows.map(({ organizerId, ...g }) => ({
+        ...g,
+        isOrganizer: organizerId === userId,
+      }));
+    },
+
+    /**
+     * Détail d'un groupe pour un membre ou l'organisateur. Le lien d'invitation
+     * et les exclusions ne sont renvoyés qu'à l'organisateur.
+     */
+    async getGroup(userId: string, groupId: string) {
+      const group = await loadGroup(groupId);
+      const isOrganizer = group.organizerId === userId;
+
+      const members = await db
+        .select({ participationId: participations.id, userId: users.id, name: users.name })
+        .from(participations)
+        .innerJoin(users, eq(users.id, participations.userId))
+        .where(eq(participations.groupId, groupId))
+        .orderBy(asc(participations.joinedAt));
+      const isMember = members.some((m) => m.userId === userId);
+      if (!isOrganizer && !isMember) throw new SantaError("not_member");
+
+      const [organizer] = await db
+        .select({ name: users.name })
+        .from(users)
+        .where(eq(users.id, group.organizerId));
+
+      let groupExclusions: { giverUserId: string; giverName: string; excludedUserId: string; excludedName: string }[] = [];
+      if (isOrganizer) {
+        const byParticipation = new Map(members.map((m) => [m.participationId, m]));
+        const rows = await db
+          .select({ giverId: exclusions.giverId, excludedId: exclusions.excludedId })
+          .from(exclusions)
+          .where(eq(exclusions.groupId, groupId));
+        groupExclusions = rows.map((r) => {
+          const giver = byParticipation.get(r.giverId)!;
+          const excluded = byParticipation.get(r.excludedId)!;
+          return {
+            giverUserId: giver.userId,
+            giverName: giver.name,
+            excludedUserId: excluded.userId,
+            excludedName: excluded.name,
+          };
+        });
+      }
+
+      return {
+        id: group.id,
+        name: group.name,
+        exchangeDate: group.exchangeDate,
+        budgetCents: group.budgetCents,
+        status: group.status,
+        organizerName: organizer?.name ?? "",
+        isOrganizer,
+        isMember,
+        inviteToken: isOrganizer ? group.inviteToken : null,
+        participants: members.map(({ userId, name }) => ({ userId, name })),
+        exclusions: groupExclusions,
+      };
+    },
+
+    /** Aperçu public d'une invitation, affiché avant de rejoindre. */
+    async previewInvite(inviteToken: string) {
+      const [row] = await db
+        .select({
+          groupId: groups.id,
+          name: groups.name,
+          exchangeDate: groups.exchangeDate,
+          budgetCents: groups.budgetCents,
+          status: groups.status,
+          organizerName: users.name,
+        })
+        .from(groups)
+        .innerJoin(users, eq(users.id, groups.organizerId))
+        .where(eq(groups.inviteToken, inviteToken));
+      if (!row) throw new SantaError("invalid_invite");
+      return row;
+    },
+
+    /** Invalide l'ancien lien d'invitation et en crée un nouveau. */
+    async regenerateInviteToken(userId: string, groupId: string) {
+      return db.transaction(async (tx) => {
+        await lockOpenGroupAsOrganizer(tx, userId, groupId);
+        const inviteToken = newToken();
+        await tx.update(groups).set({ inviteToken }).where(eq(groups.id, groupId));
+        return inviteToken;
+      });
+    },
+
+    /** Supprime l'exclusion « giverUserId ne tire pas excludedUserId ». */
+    async removeExclusion(
+      userId: string,
+      groupId: string,
+      input: { giverUserId: string; excludedUserId: string },
+    ) {
+      await db.transaction(async (tx) => {
+        await lockOpenGroupAsOrganizer(tx, userId, groupId);
+        const giver = await findParticipation(tx, groupId, input.giverUserId);
+        const excluded = await findParticipation(tx, groupId, input.excludedUserId);
+        if (!giver || !excluded) return;
+        await tx
+          .delete(exclusions)
+          .where(and(eq(exclusions.giverId, giver.id), eq(exclusions.excludedId, excluded.id)));
       });
     },
 
