@@ -28,9 +28,6 @@ export default function Home() {
       <AppHeader />
       <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-16 px-5 pt-16 pb-16 sm:pt-[72px]">
         <div className="flex flex-col items-center gap-6 text-center">
-          <span className="rounded-full bg-accent-soft px-3 py-1.5 text-[13px] font-semibold text-accent-fg">
-            Gratuit · sans publicité
-          </span>
           <h1 className="max-w-[760px] text-4xl leading-[1.05] font-extrabold tracking-[-0.03em] sm:text-6xl">
             Le Secret Santa, sans bouts de papier
           </h1>
