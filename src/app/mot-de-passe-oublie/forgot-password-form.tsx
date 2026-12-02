@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { buttonLink } from "@/components/ui";
-import { authClient } from "@/lib/auth-client";
+import { attempt, authClient } from "@/lib/auth-client";
 
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
@@ -16,10 +16,12 @@ export function ForgotPasswordForm() {
     const form = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
-    const { error } = await authClient.requestPasswordReset({
-      email: String(form.get("email")).trim(),
-      redirectTo: "/reinitialiser-mot-de-passe",
-    });
+    const { error } = await attempt(() =>
+      authClient.requestPasswordReset({
+        email: String(form.get("email")).trim(),
+        redirectTo: "/reinitialiser-mot-de-passe",
+      }),
+    );
     setPending(false);
     if (error) return setError(authErrorMessage(error));
     setSent(true);

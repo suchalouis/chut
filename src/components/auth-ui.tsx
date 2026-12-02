@@ -88,6 +88,14 @@ const AUTH_ERRORS: Record<string, string> = {
   PASSWORD_TOO_SHORT: "Le mot de passe doit faire au moins 8 caractères.",
   PASSWORD_TOO_LONG: "Le mot de passe est trop long.",
   INVALID_TOKEN: "Ce lien n'est plus valide. Demandez-en un nouveau.",
+  // Codes renvoyés par le client Neon Auth (format Supabase).
+  invalid_credentials: "E-mail ou mot de passe incorrect.",
+  user_already_exists: "Un compte existe déjà avec cet e-mail. Connectez-vous plutôt.",
+  email_exists: "Un compte existe déjà avec cet e-mail. Connectez-vous plutôt.",
+  email_address_invalid: "Saisissez une adresse e-mail valide.",
+  weak_password: "Le mot de passe doit faire au moins 8 caractères.",
+  bad_jwt: "Ce lien n'est plus valide. Demandez-en un nouveau.",
+  over_request_rate_limit: "Trop de tentatives. Réessayez dans quelques instants.",
 };
 
 /** Traduit une erreur Better Auth en message pour l'utilisateur. */

@@ -10,7 +10,7 @@ export function getSanta(): SecretSanta {
   santa ??= createSecretSanta({
     db: getDb(),
     mailer: getEmailSender(),
-    appUrl: (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+    appUrl: (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   });
   return santa;
 }

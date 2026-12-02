@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { buttonLink } from "@/components/ui";
-import { authClient, safeNextPath } from "@/lib/auth-client";
+import { attempt, authClient, safeNextPath } from "@/lib/auth-client";
 
 export function SignInForm() {
   const router = useRouter();
@@ -20,10 +20,12 @@ export function SignInForm() {
     const form = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
-    const { error } = await authClient.signIn.email({
-      email: String(form.get("email")).trim(),
-      password: String(form.get("password")),
-    });
+    const { error } = await attempt(() =>
+      authClient.signIn.email({
+        email: String(form.get("email")).trim(),
+        password: String(form.get("password")),
+      }),
+    );
     setPending(false);
     if (error) return setError(authErrorMessage(error));
     router.push(next);

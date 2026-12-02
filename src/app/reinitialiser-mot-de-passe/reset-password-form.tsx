@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { buttonPrimaryBlock } from "@/components/ui";
-import { authClient } from "@/lib/auth-client";
+import { attempt, authClient } from "@/lib/auth-client";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -27,7 +27,7 @@ export function ResetPasswordForm() {
     }
     setPending(true);
     setError(null);
-    const { error } = await authClient.resetPassword({ newPassword, token });
+    const { error } = await attempt(() => authClient.resetPassword({ newPassword, token }));
     setPending(false);
     if (error) return setError(authErrorMessage(error));
     router.push("/connexion?reinitialise=1");

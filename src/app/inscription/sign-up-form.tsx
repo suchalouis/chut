@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthCard, authErrorMessage, Field, FormMessage, SubmitButton } from "@/components/auth-ui";
 import { buttonLink } from "@/components/ui";
-import { authClient, safeNextPath } from "@/lib/auth-client";
+import { attempt, authClient, safeNextPath } from "@/lib/auth-client";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -20,11 +20,13 @@ export function SignUpForm() {
     const form = new FormData(event.currentTarget);
     setPending(true);
     setError(null);
-    const { error } = await authClient.signUp.email({
-      name: String(form.get("name")).trim(),
-      email: String(form.get("email")).trim(),
-      password: String(form.get("password")),
-    });
+    const { error } = await attempt(() =>
+      authClient.signUp.email({
+        name: String(form.get("name")).trim(),
+        email: String(form.get("email")).trim(),
+        password: String(form.get("password")),
+      }),
+    );
     setPending(false);
     if (error) return setError(authErrorMessage(error));
     router.push(next);

@@ -26,75 +26,17 @@ const updatedAt = () =>
     .defaultNow()
     .$onUpdate(() => new Date());
 
-/*
- * Tables d'authentification, au format attendu par Better Auth
- * (adaptateur Drizzle, noms au pluriel). Le mot de passe haché est stocké
- * dans `accounts` (fournisseur « credential »).
+/**
+ * Copie locale des comptes Neon Auth (schéma `neon_auth`), créée à la première visite :
+ * les données de l'application la référencent. `id` est celui du compte Neon Auth.
  */
-
-/** Utilisateur de l'application ; `name` est son nom d'affichage. */
 export const users = pgTable("users", {
   id: id(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
-
-export const sessions = pgTable(
-  "sessions",
-  {
-    id: id(),
-    token: text("token").notNull().unique(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    ipAddress: text("ip_address"),
-    userAgent: text("user_agent"),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("sessions_user_idx").on(t.userId)],
-);
-
-export const accounts = pgTable(
-  "accounts",
-  {
-    id: id(),
-    accountId: text("account_id").notNull(),
-    providerId: text("provider_id").notNull(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    accessToken: text("access_token"),
-    refreshToken: text("refresh_token"),
-    idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
-    scope: text("scope"),
-    password: text("password"),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("accounts_user_idx").on(t.userId)],
-);
-
-/** Jetons temporaires (réinitialisation du mot de passe…). */
-export const verifications = pgTable(
-  "verifications",
-  {
-    id: id(),
-    identifier: text("identifier").notNull(),
-    value: text("value").notNull(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    createdAt: createdAt(),
-    updatedAt: updatedAt(),
-  },
-  (t) => [index("verifications_identifier_idx").on(t.identifier)],
-);
 
 export const groupStatus = pgEnum("group_status", ["open", "drawn"]);
 

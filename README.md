@@ -8,7 +8,7 @@ Next.js (App Router, TypeScript, Tailwind), Drizzle ORM sur PostgreSQL, Better A
 
 ## Démarrer en local
 
-Copiez `.env.example` en `.env` et renseignez `BETTER_AUTH_SECRET` (`openssl rand -base64 32`). Sans `RESEND_API_KEY`, les e-mails (réinitialisation du mot de passe…) sont affichés dans la console du serveur.
+Copiez `.env.example` en `.env` et renseignez `NEON_AUTH_COOKIE_SECRET` (`openssl rand -base64 32`). Les comptes sont gérés par Neon Auth. Sans `RESEND_API_KEY`, les e-mails d'invitation sont affichés dans la console du serveur.
 
 ```bash
 docker compose up -d

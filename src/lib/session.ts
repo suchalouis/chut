@@ -1,6 +1,8 @@
 import "server-only";
-import { headers } from "next/headers";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { getDb } from "@/db/client";
+import { users } from "@/db/schema";
 import { auth } from "./auth";
 
 export interface CurrentUser {
@@ -9,12 +11,25 @@ export interface CurrentUser {
   email: string;
 }
 
-/** Utilisateur connecté, ou `null`. Lit la requête : à appeler derrière un <Suspense>. */
+/**
+ * Utilisateur connecté, ou `null`. Lit la requête : à appeler derrière un <Suspense>.
+ * Le compte vit dans Neon Auth ; on en garde une copie dans `users` pour que les
+ * données de l'application (groupes, participations…) puissent le référencer.
+ */
 export async function getOptionalUser(): Promise<CurrentUser | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
+  const { data: session } = await auth.getSession();
+  if (!session?.user) return null;
   const { id, name, email } = session.user;
-  return { id, name, email };
+  const user = { id, name: name || email, email };
+
+  const db = getDb();
+  const [existing] = await db.select().from(users).where(eq(users.id, id));
+  if (!existing) {
+    await db.insert(users).values(user).onConflictDoNothing();
+  } else if (existing.name !== user.name || existing.email !== user.email) {
+    await db.update(users).set({ name: user.name, email: user.email }).where(eq(users.id, id));
+  }
+  return user;
 }
 
 /** Utilisateur connecté ; sinon redirige vers la page de connexion. */
