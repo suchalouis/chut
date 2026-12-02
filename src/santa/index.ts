@@ -33,11 +33,29 @@ export interface SantaDeps {
   now?: () => Date;
 }
 
-export interface NewGroup {
+export interface GroupDetails {
   name: string;
   exchangeDate?: string | null;
   budgetCents?: number | null;
+}
+
+export interface NewGroup extends GroupDetails {
   organizerParticipates: boolean;
+}
+
+function validateGroupDetails(input: GroupDetails) {
+  const name = input.name.trim();
+  const budgetCents = input.budgetCents ?? null;
+  const exchangeDate = input.exchangeDate || null;
+  if (
+    name.length === 0 ||
+    name.length > MAX_GROUP_NAME_LENGTH ||
+    (budgetCents !== null && (!Number.isInteger(budgetCents) || budgetCents < 0)) ||
+    (exchangeDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(exchangeDate))
+  ) {
+    throw new SantaError("invalid_group");
+  }
+  return { name, exchangeDate, budgetCents };
 }
 
 function newToken(): string {
@@ -80,6 +98,19 @@ export function createSecretSanta({
     return p;
   }
 
+  /** Supprime la participation ; si c'est l'organisateur, il cesse de participer. */
+  async function removeParticipation(tx: Tx, groupId: string, participantUserId: string) {
+    const removed = await tx
+      .delete(participations)
+      .where(and(eq(participations.groupId, groupId), eq(participations.userId, participantUserId)))
+      .returning({ id: participations.id });
+    if (removed.length === 0) throw new SantaError("not_member");
+    await tx
+      .update(groups)
+      .set({ organizerParticipates: false })
+      .where(and(eq(groups.id, groupId), eq(groups.organizerId, participantUserId)));
+  }
+
   /**
    * Prévient chaque participant que le tirage a eu lieu, sans révéler qui il a
    * tiré. Envoi au mieux : un échec d'envoi n'annule pas le tirage.
@@ -108,22 +139,12 @@ export function createSecretSanta({
 
   return {
     async createGroup(userId: string, input: NewGroup) {
-      const name = input.name.trim();
-      const budget = input.budgetCents ?? null;
-      if (
-        name.length === 0 ||
-        name.length > MAX_GROUP_NAME_LENGTH ||
-        (budget !== null && (!Number.isInteger(budget) || budget < 0))
-      ) {
-        throw new SantaError("invalid_group");
-      }
+      const details = validateGroupDetails(input);
       return db.transaction(async (tx) => {
         const [group] = await tx
           .insert(groups)
           .values({
-            name,
-            exchangeDate: input.exchangeDate ?? null,
-            budgetCents: input.budgetCents ?? null,
+            ...details,
             organizerId: userId,
             organizerParticipates: input.organizerParticipates,
             inviteToken: newToken(),
@@ -133,6 +154,42 @@ export function createSecretSanta({
           await tx.insert(participations).values({ groupId: group.id, userId });
         }
         return group;
+      });
+    },
+
+    /** Modifie le nom, la date et le budget ; possible aussi après le tirage. */
+    async updateGroup(userId: string, groupId: string, input: GroupDetails) {
+      const details = validateGroupDetails(input);
+      const group = await loadGroup(groupId);
+      if (group.organizerId !== userId) throw new SantaError("not_organizer");
+      await db.update(groups).set(details).where(eq(groups.id, groupId));
+    },
+
+    /** Supprime le groupe et tout ce qui s'y rattache (organisateur uniquement). */
+    async deleteGroup(userId: string, groupId: string) {
+      const group = await loadGroup(groupId);
+      if (group.organizerId !== userId) throw new SantaError("not_organizer");
+      await db.delete(groups).where(eq(groups.id, groupId));
+    },
+
+    /**
+     * Retire un participant avant le tirage. Ses exclusions et sa liste de
+     * souhaits disparaissent avec lui.
+     */
+    async removeParticipant(userId: string, groupId: string, participantUserId: string) {
+      await db.transaction(async (tx) => {
+        await lockOpenGroupAsOrganizer(tx, userId, groupId);
+        await removeParticipation(tx, groupId, participantUserId);
+      });
+    },
+
+    /** Quitter un groupe avant le tirage. */
+    async leaveGroup(userId: string, groupId: string) {
+      await db.transaction(async (tx) => {
+        const [group] = await tx.select().from(groups).where(eq(groups.id, groupId)).for("update");
+        if (!group) throw new SantaError("group_not_found");
+        if (group.status !== "open") throw new SantaError("group_locked");
+        await removeParticipation(tx, groupId, userId);
       });
     },
 

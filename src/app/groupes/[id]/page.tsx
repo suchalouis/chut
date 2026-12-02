@@ -13,6 +13,7 @@ import { Exclusions } from "./exclusions";
 import { EmailInvites } from "./email-invites";
 import { InviteLink } from "./invite-link";
 import { MyWishlist } from "./my-wishlist";
+import { Participants } from "./participants";
 import { WishListView } from "@/components/wish-list-view";
 
 export const metadata: Metadata = { title: "Groupe · Secret Santa" };
@@ -62,6 +63,14 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-semibold tracking-tight">{group.name}</h1>
             <StatusBadge status={group.status} />
+            {group.isOrganizer && (
+              <Link
+                href={`/groupes/${group.id}/modifier`}
+                className="ml-auto text-sm text-zinc-600 underline dark:text-zinc-400"
+              >
+                Modifier
+              </Link>
+            )}
           </div>
           <p className="mt-2 text-zinc-600 dark:text-zinc-400">{details.join(" · ")}</p>
         </div>
@@ -101,28 +110,13 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
 
         {canEdit && <EmailInvites groupId={group.id} pending={pendingInvitations} />}
 
-        <section className={card}>
-          <h2 className="text-lg font-semibold">
-            Participants ({group.participants.length})
-          </h2>
-          {group.participants.length === 0 ? (
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              Personne n&apos;a encore rejoint le groupe.
-            </p>
-          ) : (
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {group.participants.map((p) => (
-                <li
-                  key={p.userId}
-                  className="rounded-full bg-black/5 px-3 py-1 text-sm dark:bg-white/10"
-                >
-                  {p.name}
-                  {p.userId === user.id && " (vous)"}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <Participants
+          groupId={group.id}
+          participants={group.participants}
+          currentUserId={user.id}
+          canRemove={canEdit}
+          canLeave={group.status === "open" && group.isMember && !group.isOrganizer}
+        />
 
         {canEdit && (
           <Exclusions

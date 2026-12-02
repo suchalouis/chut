@@ -29,21 +29,26 @@ function parseBudget(value: FormDataEntryValue | null): number | null | "invalid
   return Math.round(euros * 100);
 }
 
-export async function createGroupAction(_prev: ActionState, form: FormData): Promise<ActionState> {
-  const user = await requireUser("/groupes/nouveau");
+/** Lit le nom, la date et le budget d'un formulaire de groupe. */
+function groupDetailsFrom(form: FormData) {
   const budgetCents = parseBudget(form.get("budget"));
   if (budgetCents === "invalid") return { error: "Le budget doit être un montant positif." };
   const exchangeDate = String(form.get("exchangeDate") ?? "").trim() || null;
   if (exchangeDate && !/^\d{4}-\d{2}-\d{2}$/.test(exchangeDate)) {
     return { error: "La date d'échange n'est pas valide." };
   }
+  return { details: { name: String(form.get("name") ?? ""), exchangeDate, budgetCents } };
+}
+
+export async function createGroupAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser("/groupes/nouveau");
+  const parsed = groupDetailsFrom(form);
+  if (!parsed.details) return { error: parsed.error };
 
   let groupId: string;
   try {
     const group = await getSanta().createGroup(user.id, {
-      name: String(form.get("name") ?? ""),
-      exchangeDate,
-      budgetCents,
+      ...parsed.details,
       organizerParticipates: form.get("organizerParticipates") === "on",
     });
     groupId = group.id;
@@ -205,4 +210,39 @@ export async function acceptEmailInviteAction(token: string): Promise<ActionStat
     throw error;
   }
   redirect(`/groupes/${groupId}`);
+}
+
+export async function updateGroupAction(
+  groupId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}/modifier`);
+  const parsed = groupDetailsFrom(form);
+  if (!parsed.details) return { error: parsed.error };
+  const state = await run(() => getSanta().updateGroup(user.id, groupId, parsed.details));
+  if (state?.error) return state;
+  redirect(`/groupes/${groupId}`);
+}
+
+export async function deleteGroupAction(groupId: string): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  const state = await run(() => getSanta().deleteGroup(user.id, groupId));
+  if (state?.error) return state;
+  redirect("/groupes");
+}
+
+export async function removeParticipantAction(
+  groupId: string,
+  participantUserId: string,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().removeParticipant(user.id, groupId, participantUserId));
+}
+
+export async function leaveGroupAction(groupId: string): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  const state = await run(() => getSanta().leaveGroup(user.id, groupId));
+  if (state?.error) return state;
+  redirect("/groupes");
 }
