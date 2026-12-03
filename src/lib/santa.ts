@@ -32,6 +32,8 @@ const MESSAGES: Record<SantaErrorCode, string> = {
   wishlist_item_not_found: "Cette idée n'existe plus.",
   too_many_invitations: "Vous pouvez inviter au plus 50 adresses à la fois.",
   invalid_feedback: "Écrivez votre message (2 000 caractères au plus) avant d'envoyer.",
+  invalid_party_window: "La date de fin doit être après la date de début (62 jours maximum).",
+  invalid_availability: "Ces dates ne font pas partie de la période proposée.",
 };
 
 export function santaErrorMessage(code: SantaErrorCode): string {

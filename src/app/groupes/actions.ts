@@ -249,3 +249,39 @@ export async function leaveGroupAction(groupId: string): Promise<ActionState> {
   if (state?.error) return state;
   redirect("/groupes");
 }
+
+export async function setPartyWindowAction(
+  groupId: string,
+  _prev: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(
+    () =>
+      getSanta().setPartyWindow(user.id, groupId, {
+        start: String(form.get("start") ?? ""),
+        end: String(form.get("end") ?? ""),
+      }),
+    "Période enregistrée.",
+  );
+}
+
+export async function saveAvailabilityAction(groupId: string, days: string[]): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().setMyAvailability(user.id, groupId, days), "Disponibilités enregistrées.");
+}
+
+export async function confirmPartyDateAction(groupId: string, day: string): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  return run(() => getSanta().confirmPartyDate(user.id, groupId, day), "Date fixée : chacun a reçu un e-mail.");
+}
+
+export async function remindWaitingAction(groupId: string): Promise<ActionState> {
+  const user = await requireUser(`/groupes/${groupId}`);
+  let count = 0;
+  const result = await run(async () => {
+    count = await getSanta().remindWaiting(user.id, groupId);
+  });
+  if (result?.error) return result;
+  return { success: count === 0 ? "Tout le monde a déjà répondu." : `Rappel envoyé à ${count} personne${count > 1 ? "s" : ""}.` };
+}

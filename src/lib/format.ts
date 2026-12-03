@@ -19,3 +19,13 @@ export function formatBudget(cents: number | null): string | null {
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100);
 }
+
+/** « 2026-12-26 » → « samedi 26 décembre » (sans l'année). */
+export function formatDay(isoDate: string): string {
+  return new Intl.DateTimeFormat("fr-FR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(`${isoDate}T00:00:00Z`));
+}

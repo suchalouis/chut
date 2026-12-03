@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, isNotNull, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "@/db/schema";
 import { assignments, exclusions, groups, participations, users } from "@/db/schema";
+import { availabilityOperations } from "./availability";
 import { cryptoRandom, drawAssignments, type Random } from "./draw";
 import { SantaError } from "./errors";
 import { renderEmail } from "./email-layout";
@@ -13,6 +14,7 @@ import { wishlistOperations } from "./wishlist";
 export type { Random } from "./draw";
 export { SantaError, type SantaErrorCode } from "./errors";
 export type { SantaMailer } from "./mailer";
+export { daysBetween, MAX_PARTY_WINDOW_DAYS, rankDays } from "./availability";
 export { parseEmailList, type InvitationResult } from "./invitations";
 
 /** Toute base Drizzle Postgres de l'application (postgres-js en prod, PGlite en test). */
@@ -427,6 +429,7 @@ export function createSecretSanta({
 
     ...wishlistOperations(db),
     ...feedbackOperations(db),
+    ...availabilityOperations({ db, mailer, appUrl }),
     ...invitationOperations({ db, mailer, appUrl, now, lockOpenGroupAsOrganizer }),
   };
 }

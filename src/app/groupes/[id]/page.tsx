@@ -3,11 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { AppHeader } from "@/components/app-header";
-import { ClockIcon, LockIcon, PencilIcon } from "@/components/icons";
+import { CalendarIcon, ClockIcon, LockIcon, PencilIcon } from "@/components/icons";
 import { StatusBadge } from "@/components/status-badge";
 import { BackLink, card, Loading } from "@/components/ui";
 import { WishListView } from "@/components/wish-list-view";
-import { formatBudget, formatDate } from "@/lib/format";
+import { formatBudget, formatDay } from "@/lib/format";
 import { getSanta } from "@/lib/santa";
 import { requireUser } from "@/lib/session";
 import { MIN_PARTICIPANTS, SantaError } from "@/santa";
@@ -18,6 +18,7 @@ import { InviteLink } from "./invite-link";
 import { LeaveGroup } from "./leave-group";
 import { MyWishlist } from "./my-wishlist";
 import { Participants } from "./participants";
+import { PartyPlanner } from "./party-planner";
 import { RevealCard } from "./reveal-card";
 
 export const metadata: Metadata = { title: "Groupe · Chut." };
@@ -47,11 +48,11 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
   const [myWishes, recipientWishes] = group.isMember
     ? await Promise.all([santa.getMyWishlist(user.id, id), santa.getRecipientWishlist(user.id, id)])
     : [[], null];
+  const party = await santa.getAvailability(user.id, id);
   const canEdit = group.isOrganizer && !drawn;
   const pendingInvitations = canEdit ? await santa.listPendingInvitations(user.id, id) : [];
 
   const details = [
-    formatDate(group.exchangeDate) && `Échange le ${formatDate(group.exchangeDate)}`,
     formatBudget(group.budgetCents) && `Budget : ${formatBudget(group.budgetCents)}`,
     `Organisé par ${group.isOrganizer ? "vous" : group.organizerName}`,
   ].filter(Boolean);
@@ -75,7 +76,18 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
               </Link>
             )}
           </div>
-          <p className="text-muted">{details.join(" · ")}</p>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-muted">
+            {group.exchangeDate && (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-[3px] font-semibold text-accent-fg">
+                  <CalendarIcon size={14} />
+                  Soirée le {formatDay(group.exchangeDate)}
+                </span>
+                <span aria-hidden="true">·</span>
+              </>
+            )}
+            <span>{details.join(" · ")}</span>
+          </p>
         </div>
 
         {assignment && (
@@ -132,6 +144,15 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
           currentUserId={user.id}
           organizerId={group.organizerId}
           canRemove={canEdit}
+        />
+
+        <PartyPlanner
+          groupId={group.id}
+          groupName={group.name}
+          party={party}
+          memberCount={group.participants.length}
+          isOrganizer={group.isOrganizer}
+          isMember={group.isMember}
         />
 
         {canEdit && (

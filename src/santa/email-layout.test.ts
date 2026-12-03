@@ -24,4 +24,14 @@ describe("renderEmail", () => {
     expect(html).toContain('href="https://santa.example.test/groupes/g1?a=1&amp;b=2"');
     expect(html).toContain("Premier paragraphe &amp; co.");
   });
+
+  it("ajoute l'encadré de rappel dans le texte et le HTML", () => {
+    const { text, html } = renderEmail({
+      ...content,
+      summary: { label: "Noël <en famille>", detail: "Samedi 26 décembre 2026 · Budget : 30 €" },
+    });
+    expect(text).toContain("Noël <en famille> : Samedi 26 décembre 2026 · Budget : 30 €");
+    expect(html).toContain("Noël &lt;en famille&gt;");
+    expect(html).toContain("Budget : 30 €");
+  });
 });

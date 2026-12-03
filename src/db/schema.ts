@@ -55,6 +55,9 @@ export const groups = pgTable("groups", {
   /** Jeton du lien d'invitation partageable ; régénérable. */
   inviteToken: text("invite_token").notNull().unique(),
   drawnAt: timestamp("drawn_at", { withTimezone: true }),
+  /** Période proposée pour la soirée ; nulle tant que l'organisateur ne l'a pas ouverte. */
+  partyStart: date("party_start"),
+  partyEnd: date("party_end"),
   createdAt: createdAt(),
 });
 
@@ -155,7 +158,20 @@ export const wishlistItems = pgTable(
   (t) => [index("wishlist_items_participation_idx").on(t.participationId)],
 );
 
-export const feedbackKind = pgEnum("feedback_kind", ["idee", "bug", "autre"]);
+/** Jour où un participant est libre pour la soirée (seuls les jours libres sont stockés). */
+export const availabilities = pgTable(
+  "availabilities",
+  {
+    id: id(),
+    participationId: text("participation_id")
+      .notNull()
+      .references(() => participations.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+  },
+  (t) => [unique("availabilities_participation_day_uq").on(t.participationId, t.day)],
+);
+
+export const feedbackKind =pgEnum("feedback_kind", ["idee", "bug", "autre"]);
 
 /** Avis envoyé depuis le bouton « Un avis ? » ; visiteurs anonymes acceptés. */
 export const feedback = pgTable(

@@ -7,6 +7,8 @@ export interface EmailContent {
   /** Première ligne du texte brut (« Bonjour Alice, »), absente du HTML. */
   greeting: string;
   title: string;
+  /** Encadré de rappel sous le titre du gabarit (ex. nom du groupe, date, budget). */
+  summary?: { label: string; detail: string };
   paragraphs: string[];
   action: { label: string; url: string };
   note: string;
@@ -25,6 +27,7 @@ export function renderEmail(content: EmailContent): { text: string; html: string
   const text = [
     content.greeting,
     "",
+    ...(content.summary ? [`${content.summary.label} : ${content.summary.detail}`, ""] : []),
     ...content.paragraphs.flatMap((p) => [p, ""]),
     `${content.action.label} : ${content.action.url}`,
     "",
@@ -40,6 +43,10 @@ export function renderEmail(content: EmailContent): { text: string; html: string
     )
     .join("");
 
+  const summary = content.summary
+    ? `<div style="margin:0 0 20px;padding:16px 18px;background:#fef2f2;border-radius:8px"><div style="font-size:12px;font-weight:bold;letter-spacing:.08em;text-transform:uppercase;color:#b91c1c">${e(content.summary.label)}</div><div style="margin-top:2px;font-size:15px;color:#3f3f46">${e(content.summary.detail)}</div></div>`
+    : "";
+
   const html = `<!doctype html>
 <html lang="fr">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${e(content.title)}</title></head>
@@ -54,7 +61,7 @@ export function renderEmail(content: EmailContent): { text: string; html: string
 </tr></table>
 </td></tr>
 <tr><td style="padding:28px">
-<h1 style="margin:0 0 16px;font-size:21px;line-height:1.35">${e(content.title)}</h1>
+${summary}<h1 style="margin:0 0 16px;font-size:21px;line-height:1.35">${e(content.title)}</h1>
 ${paragraphs}
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 16px"><tr>
 <td style="background:#b91c1c;border-radius:8px"><a href="${url}" style="display:inline-block;padding:14px 24px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:15px">${e(content.action.label)}</a></td>
