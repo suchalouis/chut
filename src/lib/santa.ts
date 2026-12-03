@@ -31,6 +31,7 @@ const MESSAGES: Record<SantaErrorCode, string> = {
     "Vérifiez l'idée : un titre est obligatoire et le lien doit commencer par http:// ou https://.",
   wishlist_item_not_found: "Cette idée n'existe plus.",
   too_many_invitations: "Vous pouvez inviter au plus 50 adresses à la fois.",
+  invalid_feedback: "Écrivez votre message (2 000 caractères au plus) avant d'envoyer.",
 };
 
 export function santaErrorMessage(code: SantaErrorCode): string {

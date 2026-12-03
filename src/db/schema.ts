@@ -154,3 +154,23 @@ export const wishlistItems = pgTable(
   },
   (t) => [index("wishlist_items_participation_idx").on(t.participationId)],
 );
+
+export const feedbackKind = pgEnum("feedback_kind", ["idee", "bug", "autre"]);
+
+/** Avis envoyé depuis le bouton « Un avis ? » ; visiteurs anonymes acceptés. */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: id(),
+    kind: feedbackKind("kind").notNull(),
+    message: text("message").notNull(),
+    /** Page d'où l'avis a été envoyé (chemin, sans paramètres). */
+    page: text("page"),
+    /** Auteur s'il était connecté ; conservé anonyme si le compte disparaît. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** L'auteur accepte d'être recontacté à l'adresse de son compte. */
+    contactOk: boolean("contact_ok").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("feedback_created_at_idx").on(t.createdAt)],
+);

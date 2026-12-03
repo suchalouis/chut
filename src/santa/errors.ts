@@ -11,7 +11,8 @@ export type SantaErrorCode =
   | "draw_impossible"
   | "invalid_wishlist_item"
   | "wishlist_item_not_found"
-  | "too_many_invitations";
+  | "too_many_invitations"
+  | "invalid_feedback";
 
 /** Erreur métier : l'opération est refusée pour une raison connue. */
 export class SantaError extends Error {

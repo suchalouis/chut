@@ -5,6 +5,7 @@ import { assignments, exclusions, groups, participations, users } from "@/db/sch
 import { cryptoRandom, drawAssignments, type Random } from "./draw";
 import { SantaError } from "./errors";
 import { renderEmail } from "./email-layout";
+import { feedbackOperations } from "./feedback";
 import { invitationOperations } from "./invitations";
 import { oneLine, silentMailer, type SantaMailer } from "./mailer";
 import { wishlistOperations } from "./wishlist";
@@ -425,6 +426,7 @@ export function createSecretSanta({
     },
 
     ...wishlistOperations(db),
+    ...feedbackOperations(db),
     ...invitationOperations({ db, mailer, appUrl, now, lockOpenGroupAsOrganizer }),
   };
 }
