@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { ChutLogo } from "@/components/logo";
+import { Whisper } from "@/components/logo";
 
 const REVEAL_EVENT = "santa-reveal";
 
@@ -54,12 +54,14 @@ export function RevealCard({
             onClick={reveal}
             aria-hidden={revealed}
             tabIndex={revealed ? -1 : 0}
-            className="flip-face flex min-h-[360px] cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-accent bg-accent-soft p-8 text-accent-fg"
+            aria-label="Lever la barre et découvrir à qui j'offre"
+            className="flip-face flex min-h-[360px] cursor-pointer flex-col items-center justify-center gap-5 rounded-3xl border border-line bg-card p-8 text-fg"
           >
-            <ChutLogo size={80} dots="#ffffff" />
-            <span className="text-2xl font-extrabold">Le tirage a eu lieu !</span>
-            <span className="inline-flex min-h-12 items-center rounded-xl bg-accent px-6 font-semibold text-white">
-              Découvrir à qui j&apos;offre
+            <span className="text-lg text-muted">Vous offrez un cadeau à</span>
+            <span className="block h-[88px] w-[300px] max-w-[85%] rounded-[14px] bg-fg" />
+            <span className="inline-flex items-center gap-2.5 text-[15px] font-semibold text-accent-fg">
+              <Whisper color="currentColor" />
+              Touchez la barre pour la lever
             </span>
           </button>
           <section

@@ -132,7 +132,7 @@ export function createSecretSanta({
             greeting: `Bonjour ${r.name},`,
             title: `Le tirage de « ${group.name} » a eu lieu !`,
             paragraphs: [
-              `Le tirage au sort du Secret Santa « ${group.name} » vient d'avoir lieu.`,
+              `C'est tiré. Motus et bouche cousue : le tirage du Secret Santa « ${group.name} » vient d'avoir lieu.`,
               "Connectez-vous pour découvrir à qui vous offrez un cadeau, et consulter sa liste de souhaits.",
             ],
             action: { label: "Découvrir à qui j'offre", url: `${appUrl}/groupes/${groupId}` },

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AlertIcon, CheckIcon, SpinnerIcon } from "./icons";
+import { Whisper } from "./logo";
 
 /* Styles partagés, repris de la maquette (boutons h-11, coins 12 px, cartes 16 px). */
 
@@ -136,7 +137,7 @@ export function SubmitButton({
 export function Loading() {
   return (
     <p className="flex flex-1 items-center justify-center gap-2 p-10 text-muted">
-      <SpinnerIcon size={16} /> Chargement…
+      <Whisper /> On mélange les papiers…
     </p>
   );
 }

@@ -84,7 +84,7 @@ async function Group({ params }: { params: Promise<{ id: string }> }) {
               <h2 className="text-[19px] font-bold">Liste de souhaits de {assignment.displayName}</h2>
               <WishListView
                 wishes={recipientWishes ?? []}
-                emptyText={`${assignment.displayName} n'a pas encore ajouté d'idée. Revenez plus tard !`}
+                emptyText={`${assignment.displayName} n'a pas encore ajouté d'idée. Silence radio. Revenez plus tard !`}
               />
             </section>
           </RevealCard>

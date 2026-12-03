@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
-import { AlertIcon, SpinnerIcon } from "@/components/icons";
+import { AlertIcon } from "@/components/icons";
+import { Whisper } from "@/components/logo";
 import { buttonShape, primaryColors } from "@/components/ui";
 import { drawAction } from "../actions";
 
@@ -60,8 +61,8 @@ export function DrawButton({
           aria-describedby={tooFew ? "draw-help" : undefined}
           className={`${buttonShape} min-h-[52px] px-6 text-base font-bold ${primaryColors}`}
         >
-          {pending && <SpinnerIcon size={16} />}
-          {pending ? "Tirage en cours…" : "Lancer le tirage"}
+          {pending && <Whisper color="currentColor" />}
+          {pending ? "On mélange les papiers…" : "Lancer le tirage"}
         </button>
         {tooFew && (
           <span id="draw-help" className="text-sm text-muted">

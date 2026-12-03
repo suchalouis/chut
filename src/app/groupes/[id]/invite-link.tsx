@@ -58,7 +58,7 @@ export function InviteLink({ groupId, inviteToken }: { groupId: string; inviteTo
           className={`${buttonShape} min-h-11 min-w-[150px] px-5 ${copied ? "bg-ok text-white" : primaryColors}`}
         >
           {copied ? <CheckIcon size={16} /> : <CopyIcon size={16} />}
-          <span aria-live="polite">{copied ? "Copié !" : "Copier le lien"}</span>
+          <span aria-live="polite">{copied ? "Copié. Faites passer." : "Copier le lien"}</span>
         </button>
       </div>
       <FormMessage tone={state?.error ? "error" : "success"}>
