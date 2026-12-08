@@ -209,6 +209,12 @@ export function availabilityOperations({
             .map((day) => [day, members.filter((m) => m.userId !== userId && free.get(m.userId)!.has(day)).length] as const)
             .filter(([, n]) => n > 0),
         ),
+        /** Pour chaque jour, les noms des participants libres, soi compris (jours vides omis). */
+        freeByDay: Object.fromEntries(
+          allDays
+            .map((day) => [day, members.filter((m) => free.get(m.userId)!.has(day)).map((m) => m.name)] as const)
+            .filter(([, names]) => names.length > 0),
+        ),
         memberCount: members.length,
         respondedCount: responders.length,
         waiting: members.filter((m) => free.get(m.userId)!.size === 0).map((m) => m.name),

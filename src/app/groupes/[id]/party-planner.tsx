@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useConfirm } from "@/components/confirm-dialog";
 import { AlertIcon, CalendarIcon, CheckIcon } from "@/components/icons";
 import {
@@ -27,6 +27,8 @@ export interface PartyData {
   myDays: string[];
   /** Nombre d'autres participants libres, par jour (absent = personne). */
   othersFree: Record<string, number>;
+  /** Noms des participants libres, soi compris, par jour (absent = personne). */
+  freeByDay: Record<string, string[]>;
   memberCount: number;
   respondedCount: number;
   waiting: string[];
@@ -188,6 +190,104 @@ function PeriodForm({
   );
 }
 
+/** Une grille par mois ; `renderDay` dessine la case d'un jour de la période. */
+function MonthGrids({
+  days,
+  renderDay,
+}: {
+  days: string[];
+  renderDay: (day: string, column: number) => ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-7 gap-y-5">
+      {months(days).map((m) => (
+        <div key={m.label} role="group" aria-label={m.label} className="flex flex-col gap-2">
+          <h3 className="text-[15px] font-bold capitalize">{m.label}</h3>
+          <div className="grid grid-cols-7 gap-[3px]">
+            {WEEKDAYS.map(([letter, name]) => (
+              <abbr
+                key={name}
+                title={name}
+                className="py-1 text-center text-xs font-semibold text-muted no-underline"
+              >
+                {letter}
+              </abbr>
+            ))}
+            {Array.from({ length: m.offset }, (_, i) => (
+              <span key={`blank-${i}`} aria-hidden="true" />
+            ))}
+            {m.days.map((day, i) => renderDay(day, (m.offset + i) % 7))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Calendrier en lecture seule : nombre de personnes libres par jour, noms au survol. */
+function Overview({ party }: { party: PartyData }) {
+  // Survol à la souris, focus au clavier, toucher sur mobile.
+  const [active, setActive] = useState<string | null>(null);
+
+  return (
+    <MonthGrids
+      days={party.days}
+      renderDay={(day, column) => {
+        const names = party.freeByDay[day] ?? [];
+        const count = names.length;
+        // Aux bords de la semaine, la bulle s'aligne sur la case pour rester dans la carte.
+        const align = column < 2 ? "left-0" : column > 4 ? "right-0" : "left-1/2 -translate-x-1/2";
+        return (
+          <div
+            key={day}
+            className="relative"
+            onPointerEnter={(e) => e.pointerType === "mouse" && setActive(day)}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)}
+          >
+            <button
+              type="button"
+              aria-label={`${formatDay(day)}, ${
+                count === 0 ? "personne de disponible" : `${count} disponible${count > 1 ? "s" : ""} : ${names.join(", ")}`
+              }`}
+              onClick={() => setActive(day)}
+              onFocus={() => setActive(day)}
+              onBlur={() => setActive(null)}
+              onKeyDown={(e) => e.key === "Escape" && setActive(null)}
+              className={`flex min-h-12 w-full flex-col items-center justify-center rounded-[10px] border leading-tight hover:border-accent focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                count > 0 ? "border-line bg-soft" : "border-line bg-card"
+              }`}
+            >
+              <span className="text-[15px] font-medium">{Number(day.slice(8))}</span>
+              <span className={`text-[10px] whitespace-nowrap ${count > 0 ? "font-bold text-accent-fg" : "text-muted"}`}>
+                {count} dispo
+              </span>
+            </button>
+            {active === day && (
+              <div
+                aria-hidden="true"
+                className={`absolute bottom-full z-10 w-max max-w-[200px] pb-1.5 ${align}`}
+              >
+                <div className="rounded-lg bg-fg px-3 py-2 text-left text-[13px] leading-snug text-bg shadow-lg">
+                  <strong className="block first-letter:uppercase">{formatDay(day)}</strong>
+                  {count === 0 ? (
+                    <span>Personne de disponible</span>
+                  ) : (
+                    <ul>
+                      {names.map((name, i) => (
+                        <li key={i} className="break-words">{name}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }}
+    />
+  );
+}
+
 function Calendar({
   groupId,
   party,
@@ -244,60 +344,42 @@ function Calendar({
         <li>Les jours hors période ne s&apos;affichent pas.</li>
       </ul>
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-7 gap-y-5">
-        {months(party.days).map((m) => (
-          <div key={m.label} role="group" aria-label={m.label} className="flex flex-col gap-2">
-            <h3 className="text-[15px] font-bold capitalize">{m.label}</h3>
-            <div className="grid grid-cols-7 gap-[3px]">
-              {WEEKDAYS.map(([letter, name]) => (
-                <abbr
-                  key={name}
-                  title={name}
-                  className="py-1 text-center text-xs font-semibold text-muted no-underline"
+      <MonthGrids
+        days={party.days}
+        renderDay={(day) => {
+          const on = selected.has(day);
+          const others = party.othersFree[day] ?? 0;
+          return (
+            <button
+              key={day}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${formatDay(day)}, ${on ? "disponible" : "pas disponible"}${
+                others > 0 ? `, ${others} autre${others > 1 ? "s personnes libres" : " personne libre"}` : ""
+              }`}
+              onClick={() => toggle(day)}
+              className={`relative min-h-11 rounded-[10px] border text-[15px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                on
+                  ? "border-accent bg-accent font-extrabold text-white"
+                  : "border-line bg-card font-medium hover:border-accent"
+              }`}
+            >
+              {Number(day.slice(8))}
+              {on && <CheckIcon size={10} strokeWidth={4} className="absolute top-1 left-1" />}
+              {others > 0 && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full px-[3px] text-[10px] leading-[15px] font-bold ${
+                    on ? "bg-white/25 text-white" : "bg-soft text-fg"
+                  }`}
                 >
-                  {letter}
-                </abbr>
-              ))}
-              {Array.from({ length: m.offset }, (_, i) => (
-                <span key={`blank-${i}`} aria-hidden="true" />
-              ))}
-              {m.days.map((day) => {
-                const on = selected.has(day);
-                const others = party.othersFree[day] ?? 0;
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    aria-pressed={on}
-                    aria-label={`${formatDay(day)}, ${on ? "disponible" : "pas disponible"}${
-                      others > 0 ? `, ${others} autre${others > 1 ? "s personnes libres" : " personne libre"}` : ""
-                    }`}
-                    onClick={() => toggle(day)}
-                    className={`relative min-h-11 rounded-[10px] border text-[15px] focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      on
-                        ? "border-accent bg-accent font-extrabold text-white"
-                        : "border-line bg-card font-medium hover:border-accent"
-                    }`}
-                  >
-                    {Number(day.slice(8))}
-                    {on && <CheckIcon size={10} strokeWidth={4} className="absolute top-1 left-1" />}
-                    {others > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className={`absolute top-0.5 right-0.5 h-[15px] min-w-[15px] rounded-full px-[3px] text-[10px] leading-[15px] font-bold ${
-                          on ? "bg-white/25 text-white" : "bg-soft text-fg"
-                        }`}
-                      >
-                        {others}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
+                  {others}
+                </span>
+              )}
+            </button>
+          );
+        }}
+      />
 
       <FormMessage>{error}</FormMessage>
       {saved && (
@@ -353,6 +435,7 @@ export function PartyPlanner({
   });
   const [windowError, setWindowError] = useState<string>();
   const [message, setMessage] = useState<ActionState>();
+  const [showOverview, setShowOverview] = useState(false);
 
   if (!party && !isOrganizer) return null;
 
@@ -511,6 +594,24 @@ export function PartyPlanner({
               </li>
             ))}
           </ol>
+        </>
+      )}
+
+      {party && shown === "resultats" && party.respondedCount > 0 && (
+        <>
+          <button
+            type="button"
+            aria-expanded={showOverview}
+            aria-controls="party-overview"
+            onClick={() => setShowOverview((v) => !v)}
+            className={`${buttonSecondary} self-start`}
+          >
+            <CalendarIcon size={16} />
+            {showOverview ? "Masquer le calendrier complet" : "Afficher le calendrier complet"}
+          </button>
+          <div id="party-overview" hidden={!showOverview}>
+            {showOverview && <Overview party={party} />}
+          </div>
         </>
       )}
 

@@ -90,6 +90,7 @@ describe("soirée : disponibilités", () => {
     expect(result?.respondedCount).toBe(2);
     // Du point de vue de Bob : seule Alice est libre le 24 ; le 26 est commun, donc Alice aussi.
     expect(result?.othersFree).toEqual({ "2026-12-24": 1, "2026-12-26": 1 });
+    expect(result?.freeByDay).toEqual({ "2026-12-24": ["Alice"], "2026-12-26": ["Alice", "Bob"] });
   });
 
   it("ne compte que les réponses reçues et signale ceux qui attendent", async () => {
