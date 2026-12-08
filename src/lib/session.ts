@@ -1,6 +1,7 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { auth } from "./auth";
@@ -17,6 +18,9 @@ export interface CurrentUser {
  * données de l'application (groupes, participations…) puissent le référencer.
  */
 export async function getOptionalUser(): Promise<CurrentUser | null> {
+  // Pas de session pendant le prérendu : sans cela, Neon Auth lance un fetch que
+  // Next interrompt, et journalise l'erreur.
+  await connection();
   const { data: session } = await auth.getSession();
   if (!session?.user) return null;
   const { id, name, email } = session.user;

@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { auth } from "@/lib/auth";
 import { FeedbackButton } from "./feedback-button";
 
@@ -7,6 +8,8 @@ import { FeedbackButton } from "./feedback-button";
  * à renouveler, service d'authentification indisponible), on le montre en visiteur.
  */
 export async function FeedbackWidget() {
+  // Hors du `try` : pas de lecture de session pendant le prérendu.
+  await connection();
   let signedIn = false;
   try {
     const { data } = await auth.getSession();
