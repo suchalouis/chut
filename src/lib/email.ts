@@ -1,4 +1,5 @@
 import "server-only";
+import { createTransport } from "nodemailer";
 import { Resend } from "resend";
 
 export interface EmailMessage {
@@ -30,15 +31,42 @@ export function createResendEmailSender(apiKey: string, from: string): EmailSend
   };
 }
 
+/** Envoi par un compte Gmail, avec un mot de passe d'application (environ 500 e-mails par jour). */
+export function createGmailEmailSender(user: string, appPassword: string): EmailSender {
+  // Une seule connexion réutilisée : Gmail refuse les rafales de connexions simultanées.
+  const transport = createTransport({
+    service: "gmail",
+    pool: true,
+    maxConnections: 1,
+    // Google affiche le mot de passe par blocs de quatre : les espaces sont tolérés.
+    auth: { user, pass: appPassword.replace(/\s/g, "") },
+  });
+  return {
+    async send({ to, subject, text, html }) {
+      try {
+        await transport.sendMail({ from: { name: "Chut.", address: user }, to, subject, text, html });
+      } catch (error) {
+        // Certains appelants ignorent les échecs : on en garde au moins une trace.
+        console.error("Échec de l'envoi de l'e-mail par Gmail :", error);
+        throw error;
+      }
+    },
+  };
+}
+
 let sender: EmailSender | undefined;
 
-/** Resend si RESEND_API_KEY est définie, sinon la console. */
+/** Gmail si GMAIL_USER et GMAIL_APP_PASSWORD sont définies, sinon Resend, sinon la console. */
 export function getEmailSender(): EmailSender {
   if (!sender) {
-    const apiKey = process.env.RESEND_API_KEY;
-    sender = apiKey
-      ? createResendEmailSender(apiKey, process.env.EMAIL_FROM ?? "Chut. <onboarding@resend.dev>")
-      : consoleEmailSender;
+    const { GMAIL_USER, GMAIL_APP_PASSWORD, RESEND_API_KEY, EMAIL_FROM } = process.env;
+    if (GMAIL_USER && GMAIL_APP_PASSWORD) {
+      sender = createGmailEmailSender(GMAIL_USER, GMAIL_APP_PASSWORD);
+    } else if (RESEND_API_KEY) {
+      sender = createResendEmailSender(RESEND_API_KEY, EMAIL_FROM ?? "Chut. <onboarding@resend.dev>");
+    } else {
+      sender = consoleEmailSender;
+    }
   }
   return sender;
 }

@@ -4,11 +4,11 @@ Application web pour organiser des Secret Santa : groupes, invitations, exclusio
 
 ## Stack
 
-Next.js (App Router, TypeScript, Tailwind), Drizzle ORM sur PostgreSQL, Better Auth (e-mail et mot de passe), Resend pour les e-mails, Vitest avec PGlite (Postgres en mémoire) pour les tests.
+Next.js (App Router, TypeScript, Tailwind), Drizzle ORM sur PostgreSQL, Better Auth (e-mail et mot de passe), Gmail (SMTP) ou Resend pour les e-mails, Vitest avec PGlite (Postgres en mémoire) pour les tests.
 
 ## Démarrer en local
 
-Copiez `.env.example` en `.env` et renseignez `NEON_AUTH_COOKIE_SECRET` (`openssl rand -base64 32`). Les comptes sont gérés par Neon Auth. Sans `RESEND_API_KEY`, les e-mails d'invitation sont affichés dans la console du serveur.
+Copiez `.env.example` en `.env` et renseignez `NEON_AUTH_COOKIE_SECRET` (`openssl rand -base64 32`). Les comptes sont gérés par Neon Auth. Pour envoyer les e-mails, renseignez `GMAIL_USER` et `GMAIL_APP_PASSWORD` (mot de passe d'application, validation en deux étapes requise) ou, à défaut, `RESEND_API_KEY`. Sans eux, les e-mails sont affichés dans la console du serveur.
 
 ```bash
 docker compose up -d
